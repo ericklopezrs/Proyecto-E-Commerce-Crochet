@@ -6,6 +6,7 @@ import ContextPanel from '../ContextPanel.jsx';
 import ProductCard from '../ProductCard.jsx';
 import { suscribirseAProductos } from '../../lib/suscripcion.js';
 import { fetchGraphQL } from '../../graphql/cliente.js';
+import { guardarProductosOffline } from '../../lib/offline.js';
 import Sidebar from '../Sidebar.jsx';
 import { filtrarProductos, DEFAULT_FILTERS } from '../../utils/filters.js';
 
@@ -79,6 +80,12 @@ export default function CatalogoIsland({ categorias: categoriasIniciales }) {
     });
     return cerrar;
   }, []);
+
+    // Guarda la ficha de TODOS los productos para verlos sin conexión (aunque no se abran)
+  useEffect(() => {
+    const ids = categorias.flatMap((c) => (c.productos || []).map((p) => p.id));
+    if (ids.length) guardarProductosOffline(ids);
+  }, [categorias]);
 
   const handleFilterChange = (name, value) =>
     setFilters((prev) => ({ ...prev, [name]: value }));

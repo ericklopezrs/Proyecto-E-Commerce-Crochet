@@ -70,8 +70,48 @@ self.addEventListener('message', (event) => {
   if (data?.type === 'SKIP_WAITING') self.skipWaiting();
   // La página manda las imágenes que muestra (incluidas las lazy) para tenerlas offline
   if (data?.type === 'CACHEAR_URLS') event.waitUntil(cachearUrls(data.urls || []));
+  // El catálogo manda los IDs de todos sus productos: se guardan sus fichas completas
+  if (data?.type === 'CACHEAR_PRODUCTOS') event.waitUntil(cachearProductos(data.ids || []));
 });
 
+// Descarga /producto/:id de cada producto (precio, descripción, stock, imagen) en segundo plano
+async function cachearProductos(ids) {
+  const paginas = await caches.open(PAGINAS);
+  const imagenes = new Set();
+  const cola = [...new Set(ids.map(String))].filter((id) => /^[\w-]+$/.test(id));
+  const VIGENCIA = 10 * 60 * 1000; // no volver a descargar una ficha guardada hace menos de 10 min
+
+  const trabajar = async () => {
+    while (cola.length) {
+      const id = cola.shift();
+      const ruta = new URL(`/producto/${id}`, self.location.origin).href;
+      try {
+        const previa = await paginas.match(ruta);
+        const fecha = previa ? Date.parse(previa.headers.get('date') || '') : NaN;
+        if (fecha && Date.now() - fecha < VIGENCIA) continue;
+
+        const r = await fetch(ruta, { headers: { Accept: 'text/html' } });
+        if (!puedeGuardar(r)) continue;
+        const html = await r.clone().text();
+        await paginas.put(ruta, r);
+
+        for (const m of html.matchAll(/<img[^>]+src="([^"]+)"/g)) {
+          try {
+            imagenes.add(new URL(m[1].replace(/&amp;/g, '&'), self.location.origin).href);
+          } catch {
+            /* URL inválida: se ignora */
+          }
+        }
+      } catch {
+        /* esa ficha se guardará cuando se visite */
+      }
+    }
+  };
+
+  // 4 descargas a la vez para no saturar el servidor
+  await Promise.all([trabajar(), trabajar(), trabajar(), trabajar()]);
+  await cachearUrls([...imagenes]);
+}
 async function cachearUrls(urls) {
   const cache = await caches.open(RECURSOS);
   const unicas = [...new Set(urls)].filter((u) => /^https?:/.test(u));
