@@ -20,7 +20,11 @@ const ACTUALES = [PRECACHE, PAGINAS, DATOS, RECURSOS];
 const MAX_RECURSOS = 200;
 
 const OFFLINE_URL = new URL('offline.html', self.registration.scope).href;
-const PRIVADAS = /^\/(admin|checkout|login|registro|mis-pedidos|api)(\/|$)/;
+const OFFLINE_URL_EN = new URL('offline-en.html', self.registration.scope).href;
+// Páginas que nunca se guardan (también su versión en inglés /en/...)
+const PRIVADAS = /^\/(?:en\/)?(admin|checkout|login|registro|mis-pedidos|api)(\/|$)/;
+// Inicio en cada idioma: se guardan al instalar
+const INICIOS = ['/', '/en'];
 const DEV = /^\/(@|src\/|node_modules\/|__)/; // no interceptar el servidor de Vite
 
 // ───────────────────────── INSTALL: precache del shell ─────────────────────────
@@ -37,16 +41,19 @@ self.addEventListener('install', (event) => {
       for (const e of MANIFEST) {
         urls.add(new URL(typeof e === 'string' ? e : e.url, self.registration.scope).href);
       }
+      urls.add(OFFLINE_URL_EN); // página offline en inglés (opcional)
       urls.delete(OFFLINE_URL);
       await Promise.allSettled([...urls].map((u) => cache.add(new Request(u, { cache: 'reload' }))));
 
-      // El HTML es SSR (no existe como archivo): se guarda el inicio, sin que falle la instalación
-      try {
-        const r = await fetch('/', { cache: 'reload' });
-        if (puedeGuardar(r)) await (await caches.open(PAGINAS)).put(claveHtml('/'), r);
-      } catch {
-        /* sin red durante la instalación: se guardará al visitarlo */
-      }
+      // El HTML es SSR (no existe como archivo): se guarda el inicio en los dos idiomas,
+      // sin que falle la instalación
+      const paginas = await caches.open(PAGINAS);
+      await Promise.allSettled(
+        INICIOS.map(async (ruta) => {
+          const r = await fetch(ruta, { cache: 'reload' });
+          if (puedeGuardar(r)) await paginas.put(claveHtml(ruta), r);
+        })
+      );
 
       await self.skipWaiting(); // la versión nueva no espera a que se cierren las pestañas
     })()
@@ -71,11 +78,12 @@ self.addEventListener('message', (event) => {
   // La página manda las imágenes que muestra (incluidas las lazy) para tenerlas offline
   if (data?.type === 'CACHEAR_URLS') event.waitUntil(cachearUrls(data.urls || []));
   // El catálogo manda los IDs de todos sus productos: se guardan sus fichas completas
-  if (data?.type === 'CACHEAR_PRODUCTOS') event.waitUntil(cachearProductos(data.ids || []));
+  if (data?.type === 'CACHEAR_PRODUCTOS') event.waitUntil(cachearProductos(data.ids || [], data.lang));
 });
 
-// Descarga /producto/:id de cada producto (precio, descripción, stock, imagen) en segundo plano
-async function cachearProductos(ids) {
+// Descarga /producto/:id (o /en/producto/:id) de cada producto en segundo plano
+async function cachearProductos(ids, lang = 'es') {
+  const prefijo = lang === 'en' ? '/en' : '';
   const paginas = await caches.open(PAGINAS);
   const imagenes = new Set();
   const cola = [...new Set(ids.map(String))].filter((id) => /^[\w-]+$/.test(id));
@@ -84,7 +92,7 @@ async function cachearProductos(ids) {
   const trabajar = async () => {
     while (cola.length) {
       const id = cola.shift();
-      const ruta = new URL(`/producto/${id}`, self.location.origin).href;
+      const ruta = new URL(`${prefijo}/producto/${id}`, self.location.origin).href;
       try {
         const previa = await paginas.match(ruta);
         const fecha = previa ? Date.parse(previa.headers.get('date') || '') : NaN;
@@ -146,7 +154,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       PRIVADAS.test(url.pathname) ? soloRed(request) : networkFirst(request, PAGINAS, {
         key: claveHtml(request.url),
-        fallback: paginaOffline,
+        fallback: () => paginaOffline(url.pathname),
       })
     );
     return;
@@ -219,7 +227,7 @@ async function soloRed(request) {
   try {
     return await fetch(request);
   } catch {
-    return paginaOffline();
+    return paginaOffline(new URL(request.url).pathname);
   }
 }
 
@@ -255,8 +263,11 @@ async function graphql(request) {
 }
 
 // ───────────────────────── Respuestas de respaldo ─────────────────────────
-async function paginaOffline() {
+// Página "sin conexión" en el idioma de la ruta que se pidió
+async function paginaOffline(pathname = '/') {
+  const enIngles = /^\/en(\/|$)/.test(pathname);
   return (
+    (enIngles && (await caches.match(OFFLINE_URL_EN))) ||
     (await caches.match(OFFLINE_URL)) ||
     new Response('Sin conexión', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
   );

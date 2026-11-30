@@ -88,7 +88,7 @@ export default function CatalogoIsland({ categorias: categoriasIniciales, lang =
     // Guarda la ficha de TODOS los productos para verlos sin conexión (aunque no se abran)
   useEffect(() => {
     const ids = categorias.flatMap((c) => (c.productos || []).map((p) => p.id));
-    if (ids.length) guardarProductosOffline(ids);
+    if (ids.length) guardarProductosOffline(ids, lang);
   }, [categorias]);
 
   const handleFilterChange = (name, value) =>
