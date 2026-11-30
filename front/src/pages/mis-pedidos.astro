@@ -4,8 +4,9 @@ import MisPedidosIsland from '../components/islands/MisPedidosIsland.jsx';
 import { getCategorias } from '../lib/data';
 
 const categorias = await getCategorias();
+const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
 ---
 
-<Layout title="Mis pedidos — Peluches Crochet" categorias={categorias}>
-  <MisPedidosIsland client:only="react" />
+<Layout title={lang === 'en' ? 'My orders — Peluches Crochet' : 'Mis pedidos — Peluches Crochet'} categorias={categorias}>
+  <MisPedidosIsland client:only="react" lang={lang} />
 </Layout>

@@ -10,6 +10,8 @@ const CAMPOS_PRODUCTO = `
   id
   nombre
   descripcion
+  nombre_en
+  descripcion_en
   precio
   stock
   imagen
@@ -26,39 +28,42 @@ export async function obtenerProductosAdmin() {
   return data.productosAdmin;
 }
 
-export async function crearProducto({ nombre, precio, stock, categoriaId, descripcion, imagen }) {
+export async function crearProducto({ nombre, precio, stock, categoriaId, descripcion, imagen, nombreEn, descripcionEn }) {
   const data = await fetchAuth(
     `
     mutation Crear(
       $nombre: String!, $precio: Float!, $stock: Int!, $categoria_id: ID!,
-      $descripcion: String, $imagen: String
+      $descripcion: String, $imagen: String, $nombre_en: String, $descripcion_en: String
     ) {
       crearProducto(
         nombre: $nombre, precio: $precio, stock: $stock, categoria_id: $categoria_id,
-        descripcion: $descripcion, imagen: $imagen
+        descripcion: $descripcion, imagen: $imagen,
+        nombre_en: $nombre_en, descripcion_en: $descripcion_en
       ) { ${CAMPOS_PRODUCTO} }
     }
     `,
-    { nombre, precio, stock, categoria_id: categoriaId, descripcion, imagen }
+    { nombre, precio, stock, categoria_id: categoriaId, descripcion, imagen, nombre_en: nombreEn, descripcion_en: descripcionEn }
   );
   return data.crearProducto;
 }
 
 // Solo se modifican los campos que lleguen con valor; null o undefined = "no cambiar"
-export async function actualizarProducto(id, { nombre, precio, stock, categoriaId, descripcion, imagen }) {
+export async function actualizarProducto(id, { nombre, precio, stock, categoriaId, descripcion, imagen, nombreEn, descripcionEn }) {
   const data = await fetchAuth(
     `
     mutation Actualizar(
       $id: ID!, $nombre: String, $precio: Float, $stock: Int,
-      $categoria_id: ID, $descripcion: String, $imagen: String
+      $categoria_id: ID, $descripcion: String, $imagen: String,
+      $nombre_en: String, $descripcion_en: String
     ) {
       actualizarProducto(
         id: $id, nombre: $nombre, precio: $precio, stock: $stock,
-        categoria_id: $categoria_id, descripcion: $descripcion, imagen: $imagen
+        categoria_id: $categoria_id, descripcion: $descripcion, imagen: $imagen,
+        nombre_en: $nombre_en, descripcion_en: $descripcion_en
       ) { ${CAMPOS_PRODUCTO} }
     }
     `,
-    { id, nombre, precio, stock, categoria_id: categoriaId, descripcion, imagen }
+    { id, nombre, precio, stock, categoria_id: categoriaId, descripcion, imagen, nombre_en: nombreEn, descripcion_en: descripcionEn }
   );
   return data.actualizarProducto;
 }

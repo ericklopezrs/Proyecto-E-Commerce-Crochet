@@ -8,7 +8,7 @@ const WS_URL = GRAPHQL_URL.replace(/^http/, 'ws');
 const Q_PRODUCTOS = `
   subscription {
     productoCambiado {
-      id nombre precio stock activo descripcion imagen categoria_id
+      id nombre precio stock activo descripcion imagen categoria_id nombre_en descripcion_en
     }
   }
 `;

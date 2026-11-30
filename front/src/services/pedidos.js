@@ -91,6 +91,7 @@ export async function obtenerMiPedido(id) {
           producto {
             id
             nombre
+            nombre_en
             imagen
           }
         }
@@ -117,6 +118,7 @@ export async function obtenerMisPedidos() {
           producto {
             id
             nombre
+            nombre_en
             imagen
           }
         }

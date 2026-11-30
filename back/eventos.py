@@ -18,6 +18,8 @@ def snapshot_producto(p) -> dict:
         "descripcion": p.descripcion,
         "imagen": p.imagen,
         "categoria_id": str(p.categoria_id) if p.categoria_id is not None else None,
+        "nombre_en": p.nombre_en,
+        "descripcion_en": p.descripcion_en,
     }
 
 

@@ -68,7 +68,14 @@ export const useCartStore = create(
               const fresco = porId.get(String(item.producto.id));
               const stock = fresco.stock ?? 0;
               return {
-                producto: { ...item.producto, stock, precio: fresco.precio },
+                producto: {
+                  ...item.producto,
+                  stock,
+                  precio: fresco.precio,
+                  // nombres al día (también el de inglés)
+                  nombre: fresco.nombre ?? item.producto.nombre,
+                  nombre_en: fresco.nombre_en ?? item.producto.nombre_en,
+                },
                 cantidad: stock > 0 ? Math.min(item.cantidad, stock) : item.cantidad,
               };
             }),

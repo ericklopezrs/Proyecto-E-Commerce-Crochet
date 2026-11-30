@@ -1,7 +1,7 @@
 import { LayoutGrid, LogIn, LogOut, Package, Search, ShoppingCart, Wrench } from 'lucide-react';
 import logo from '../assets/logo.png';
 import { useState, useRef } from 'react';
-import { traductor, ruta } from '../i18n/ui.js';
+import { traductor, ruta, nombreDe } from '../i18n/ui.js';
 
 export default function TopBar({
   searchTerm,
@@ -75,7 +75,7 @@ export default function TopBar({
               <span className="header-user-name">
                 {tr('hola')}, {usuario.nombre.split(' ')[0]}
               </span>
-              <a href="/mis-pedidos" className="header-login-btn" title={tr('misPedidos')} aria-label={tr('misPedidos')}>
+              <a href={ruta(lang, '/mis-pedidos')} className="header-login-btn" title={tr('misPedidos')} aria-label={tr('misPedidos')}>
                 <Package size="1em" className="icono" />
               </a>
                 {usuario.rol === 'ADMIN' && (
@@ -145,7 +145,7 @@ export default function TopBar({
             }`}
             onClick={() => onSelectCategoria(cat.id)}
           >
-            {cat.nombre}
+            {nombreDe(cat, lang)}
           </button>
         ))}
       </nav>

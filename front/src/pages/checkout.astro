@@ -4,8 +4,9 @@ import CheckoutIsland from '../components/islands/CheckoutIsland.jsx';
 import { getCategorias } from '../lib/data';
 
 const categorias = await getCategorias();
+const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
 ---
 
-<Layout title="Checkout — Peluches Crochet" categorias={categorias}>
-  <CheckoutIsland client:load />
+<Layout title={lang === 'en' ? 'Checkout — Peluches Crochet' : 'Checkout — Peluches Crochet'} categorias={categorias}>
+  <CheckoutIsland client:load lang={lang} />
 </Layout>

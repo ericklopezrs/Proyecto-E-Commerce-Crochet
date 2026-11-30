@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { useCartStore } from '../../store/useCartStore.js';
 import { fetchGraphQL } from '../../graphql/cliente.js';
 import PrecioUSD from '../PrecioUSD.jsx';
-import { traductor, ruta } from '../../i18n/ui.js';
+import { traductor, ruta, nombreDe } from '../../i18n/ui.js';
 // Imagen de respaldo (no depende de internet) por si la foto no carga
 const IMAGEN_RESPALDO =
   'data:image/svg+xml;utf8,' +
@@ -28,7 +28,7 @@ export default function CartIsland({ lang = 'es' }) {
 
   // Al abrir el carrito, pide el stock real al backend (sin caché)
   useEffect(() => {
-    fetchGraphQL(`query { productos { id stock precio } }`)
+    fetchGraphQL(`query { productos { id stock precio nombre nombre_en } }`)
       .then((data) => sincronizarStock(data.productos ?? []))
       .catch((err) => console.error('No se pudo actualizar el stock:', err));
   }, []);
@@ -83,7 +83,7 @@ export default function CartIsland({ lang = 'es' }) {
                         <img
                           className="ml-thumb"
                           src={producto.imagen || IMAGEN_RESPALDO}
-                          alt={producto.nombre}
+                          alt={nombreDe(producto, lang)}
                           onError={(e) => {
                             e.currentTarget.onerror = null;
                             e.currentTarget.src = IMAGEN_RESPALDO;
@@ -93,7 +93,7 @@ export default function CartIsland({ lang = 'es' }) {
 
                       <div className="ml-item-main">
                         <a href={ruta(lang, `/producto/${producto.id}`)} className="ml-item-name">
-                          {producto.nombre}
+                          {nombreDe(producto, lang)}
                         </a>
                         <span className="ml-item-unit">{mxn(producto.precio)} {tr('cu')}</span>
 
@@ -166,7 +166,7 @@ export default function CartIsland({ lang = 'es' }) {
                </div>
 
                 <a
-                  href="/checkout"
+                  href={ruta(lang, '/checkout')}
                   className="primary-btn"
                   style={{
                     display: 'inline-flex',

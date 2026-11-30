@@ -75,6 +75,8 @@ class Producto:
     _orm: strawberry.Private[ProductoModel]
     descripcion: Optional[str] = None
     imagen: Optional[str] = None
+    nombre_en: Optional[str] = None
+    descripcion_en: Optional[str] = None
 
     @classmethod
     def from_orm(cls, obj: ProductoModel) -> "Producto":
@@ -86,6 +88,8 @@ class Producto:
             activo=obj.activo,
             descripcion=obj.descripcion,
             imagen=obj.imagen,
+            nombre_en=obj.nombre_en,
+            descripcion_en=obj.descripcion_en,
             _orm=obj,
         )
 
@@ -100,6 +104,8 @@ class Categoria:
     nombre: str
     _orm: strawberry.Private[CategoriaModel]
     descripcion: Optional[str] = None
+    nombre_en: Optional[str] = None
+    descripcion_en: Optional[str] = None
 
     @classmethod
     def from_orm(cls, obj: CategoriaModel) -> "Categoria":
@@ -107,6 +113,8 @@ class Categoria:
             id=str(obj.id),
             nombre=obj.nombre,
             descripcion=obj.descripcion,
+            nombre_en=obj.nombre_en,
+            descripcion_en=obj.descripcion_en,
             _orm=obj,
         )
 
@@ -262,6 +270,8 @@ class ProductoEvento:
     descripcion: Optional[str] = None
     imagen: Optional[str] = None
     categoria_id: Optional[strawberry.ID] = None
+    nombre_en: Optional[str] = None
+    descripcion_en: Optional[str] = None
 
 
 @strawberry.type
@@ -775,6 +785,8 @@ class Mutation:
         categoria_id: strawberry.ID,
         descripcion: Optional[str] = None,
         imagen: Optional[str] = None,
+        nombre_en: Optional[str] = None,
+        descripcion_en: Optional[str] = None,
     ) -> Producto:
         requerir_admin(info)
         _validar_producto(nombre, precio, stock)
@@ -791,6 +803,8 @@ class Mutation:
             imagen=imagen,
             stock=stock,
             categoria=categoria,
+            nombre_en=(nombre_en or "").strip() or None,
+            descripcion_en=(descripcion_en or "").strip() or None,
         )
         session.add(producto)
         await session.flush()
@@ -807,7 +821,9 @@ class Mutation:
         stock: Optional[int] = None,
         descripcion: Optional[str] = None,
         categoria_id: Optional[strawberry.ID] = None,
-        imagen: Optional[str] = None
+        imagen: Optional[str] = None,
+        nombre_en: Optional[str] = None,
+        descripcion_en: Optional[str] = None,
     ) -> Producto:
 
         requerir_admin(info)
@@ -828,6 +844,11 @@ class Mutation:
             producto.descripcion = descripcion
         if imagen is not None:
             producto.imagen = imagen
+        # "" borra la traducción (vuelve a mostrarse el español)
+        if nombre_en is not None:
+            producto.nombre_en = nombre_en.strip() or None
+        if descripcion_en is not None:
+            producto.descripcion_en = descripcion_en.strip() or None
         if categoria_id is not None:
             categoria = await session.get(CategoriaModel, int(categoria_id))
             if categoria is None:

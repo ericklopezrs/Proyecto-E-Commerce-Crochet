@@ -17,6 +17,9 @@ class CategoriaModel(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     nombre: Mapped[str] = mapped_column(String(100))
     descripcion: Mapped[Optional[str]] = mapped_column(Text)
+    # Traducción al inglés (si está vacía, el front muestra el español)
+    nombre_en: Mapped[Optional[str]] = mapped_column(String(100))
+    descripcion_en: Mapped[Optional[str]] = mapped_column(Text)
 
     productos: Mapped[list["ProductoModel"]] = relationship(
         back_populates="categoria", lazy="raise"
@@ -28,6 +31,9 @@ class ProductoModel(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     nombre: Mapped[str] = mapped_column(String(100))
     descripcion: Mapped[Optional[str]] = mapped_column(Text)
+    # Traducción al inglés (si está vacía, el front muestra el español)
+    nombre_en: Mapped[Optional[str]] = mapped_column(String(100))
+    descripcion_en: Mapped[Optional[str]] = mapped_column(Text)
     precio: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     imagen: Mapped[Optional[str]] = mapped_column(Text)
     stock: Mapped[int]

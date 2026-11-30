@@ -34,6 +34,8 @@ function FormularioProducto({ producto, categorias, onCancelar, onGuardado }) {
 
   const [nombre, setNombre] = useState(producto?.nombre ?? '');
   const [descripcion, setDescripcion] = useState(producto?.descripcion ?? '');
+  const [nombreEn, setNombreEn] = useState(producto?.nombre_en ?? '');
+  const [descripcionEn, setDescripcionEn] = useState(producto?.descripcion_en ?? '');
   const [categoriaId, setCategoriaId] = useState(producto?.categoria?.id ?? '');
   const [precio, setPrecio] = useState(producto ? String(producto.precio) : '');
   const [stock, setStock] = useState(producto ? String(producto.stock) : '');
@@ -98,6 +100,9 @@ function FormularioProducto({ producto, categorias, onCancelar, onGuardado }) {
         nombre: nombre.trim(),
         // Al editar, "" limpia la descripción; al crear, se omite si está vacía
         descripcion: editando ? descripcion.trim() : descripcion.trim() || undefined,
+        // Traducción al inglés (vacío = se muestra el español)
+        nombreEn: editando ? nombreEn.trim() : nombreEn.trim() || undefined,
+        descripcionEn: editando ? descripcionEn.trim() : descripcionEn.trim() || undefined,
         precio: Number(precio),
         stock: Number(stock),
         categoriaId,
@@ -148,6 +153,35 @@ function FormularioProducto({ producto, categorias, onCancelar, onGuardado }) {
               rows={3}
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
+              disabled={guardando}
+            />
+          </div>
+
+          <div className="adm-campo">
+            <label htmlFor="pf-nombre-en">Nombre en inglés</label>
+            <input
+              id="pf-nombre-en"
+              className="adm-input"
+              type="text"
+              maxLength={100}
+              lang="en"
+              placeholder="Opcional — si está vacío se usa el español"
+              value={nombreEn}
+              onChange={(e) => setNombreEn(e.target.value)}
+              disabled={guardando}
+            />
+          </div>
+
+          <div className="adm-campo">
+            <label htmlFor="pf-descripcion-en">Descripción en inglés</label>
+            <textarea
+              id="pf-descripcion-en"
+              className="adm-input"
+              rows={3}
+              lang="en"
+              placeholder="Opcional"
+              value={descripcionEn}
+              onChange={(e) => setDescripcionEn(e.target.value)}
               disabled={guardando}
             />
           </div>

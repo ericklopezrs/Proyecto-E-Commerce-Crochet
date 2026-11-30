@@ -9,13 +9,13 @@ import { fetchGraphQL } from '../../graphql/cliente.js';
 import { guardarProductosOffline } from '../../lib/offline.js';
 import Sidebar from '../Sidebar.jsx';
 import { filtrarProductos, DEFAULT_FILTERS } from '../../utils/filters.js';
-import { traductor, ruta } from '../../i18n/ui.js';
+import { traductor, ruta, nombreDe, localizar } from '../../i18n/ui.js';
 
 const QUERY_CATEGORIAS = `
   query {
     categorias {
-      id nombre descripcion
-      productos { id nombre precio imagen descripcion stock }
+      id nombre descripcion nombre_en descripcion_en
+      productos { id nombre precio imagen descripcion stock nombre_en descripcion_en }
     }
   }
 `;
@@ -39,6 +39,8 @@ function aplicarCambio(categorias, p) {
     imagen: p.imagen,
     descripcion: p.descripcion,
     stock: p.stock,
+    nombre_en: p.nombre_en,
+    descripcion_en: p.descripcion_en,
   };
 
   return categorias.map((c) => {
@@ -100,13 +102,14 @@ export default function CatalogoIsland({ categorias: categoriasIniciales, lang =
       : categorias.find((c) => String(c.id) === String(selectedCategoria))
           ?.productos || [];
 
-  const filteredProductos = filtrarProductos(baseProductos, { searchTerm, filters });
+  // En inglés se buscan, ordenan y muestran los nombres en inglés
+  const filteredProductos = filtrarProductos(baseProductos.map((p) => localizar(p, lang)), { searchTerm, filters });
 
   const tituloCatalogo =
     selectedCategoria === 'TODAS'
       ? tr('catalogoCompleto')
-      : categorias.find((c) => String(c.id) === String(selectedCategoria))
-          ?.nombre || tr('categoria');
+      : nombreDe(categorias.find((c) => String(c.id) === String(selectedCategoria)), lang) ||
+        tr('categoria');
 
   return (
     <div className="main-container">
@@ -176,7 +179,8 @@ export default function CatalogoIsland({ categorias: categoriasIniciales, lang =
                 qty={1}
                 availableStock={prod.stock ?? 10}
                 onView={(p) => (window.location.href = ruta(lang, `/producto/${p.id}`))}
-                onAdd={addToCart}
+                // Al carrito va el producto original (con su nombre en los dos idiomas)
+                onAdd={(p) => addToCart(baseProductos.find((x) => String(x.id) === String(p.id)) ?? p)}
                 lang={lang}
               />
             ))}

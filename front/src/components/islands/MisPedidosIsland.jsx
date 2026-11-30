@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useAuthStore } from '../../store/useAuthStore.js';
 import { obtenerMisPedidos } from '../../services/pedidos.js';
 import '../../styles/pedidos.css';
+import { traductor, ruta, nombreDe } from '../../i18n/ui.js';
 
 const IMAGEN_RESPALDO =
   'data:image/svg+xml;utf8,' +
@@ -18,8 +19,8 @@ const mxn = (n) =>
   Number(n).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) +
   ' MXN';
 
-const formatearFecha = (iso) =>
-  new Date(iso).toLocaleString('es-MX', {
+const formatearFecha = (iso, lang) =>
+  new Date(iso).toLocaleString(lang === 'en' ? 'en-US' : 'es-MX', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -28,13 +29,15 @@ const formatearFecha = (iso) =>
   });
 
 const ESTADOS = {
-  PENDIENTE: { texto: 'Pendiente de pago', icono: Clock },
-  PAGADO: { texto: 'Pagado', icono: CircleCheck },
-  RECHAZADO: { texto: 'Rechazado', icono: CircleX },
-  CANCELADO: { texto: 'Cancelado', icono: Ban },
+  PENDIENTE: { clave: 'estadoPendiente', icono: Clock },
+  PAGADO: { clave: 'estadoPagado', icono: CircleCheck },
+  RECHAZADO: { clave: 'estadoRechazado', icono: CircleX },
+  CANCELADO: { clave: 'estadoCancelado', icono: Ban },
 };
 
-export default function MisPedidosIsland() {
+export default function MisPedidosIsland({ lang = 'es' }) {
+  const tr = traductor(lang);
+  const r = (path) => ruta(lang, path);
   const access_token = useAuthStore((s) => s.access_token);
   const [pedidos, setPedidos] = useState(null);
   const [error, setError] = useState('');
@@ -61,9 +64,9 @@ export default function MisPedidosIsland() {
       <Envoltura>
         <div className="pc-card pc-empty">
           <Lock size="1em" className="icono" />
-          <p style={{ margin: 0 }}>Necesitas iniciar sesión para ver tus pedidos.</p>
+          <p style={{ margin: 0 }}>{tr('necesitasSesionPedidos')}</p>
           <div className="pc-actions">
-            <a href="/login" className="pc-btn pc-btn-morado">Iniciar sesión</a>
+            <a href={r('/login')} className="pc-btn pc-btn-morado">{tr('iniciarSesionBtn')}</a>
           </div>
         </div>
       </Envoltura>
@@ -74,14 +77,14 @@ export default function MisPedidosIsland() {
   if (error) {
     contenido = <div className="pc-card pc-empty">{error}</div>;
   } else if (pedidos === null) {
-    contenido = <div className="pc-card pc-empty">Cargando tus pedidos...</div>;
+    contenido = <div className="pc-card pc-empty">{tr('cargandoPedidos')}</div>;
   } else if (pedidos.length === 0) {
     contenido = (
       <div className="pc-card pc-empty">
         <PackageOpen size="1em" className="icono" />
-        <p style={{ margin: 0 }}>Todavía no tienes pedidos.</p>
+        <p style={{ margin: 0 }}>{tr('sinPedidos')}</p>
         <div className="pc-actions">
-          <a href="/" className="pc-btn pc-btn-morado">Ver productos</a>
+          <a href={r('/')} className="pc-btn pc-btn-morado">{tr('verProductos')}</a>
         </div>
       </div>
     );
@@ -89,7 +92,8 @@ export default function MisPedidosIsland() {
     contenido = (
       <section className="pc-orders">
         {pedidos.map((pedido) => {
-          const estado = ESTADOS[pedido.status] ?? { texto: pedido.status, icono: Info };
+          const e = ESTADOS[pedido.status];
+          const estado = e ? { texto: tr(e.clave), icono: e.icono } : { texto: pedido.status, icono: Info };
           const piezas = pedido.detalles.reduce((t, d) => t + d.cantidad, 0);
           const estaAbierto = abierto === pedido.id;
 
@@ -102,9 +106,9 @@ export default function MisPedidosIsland() {
                 aria-expanded={estaAbierto}
               >
                 <div className="pc-order-info">
-                  <span className="pc-order-num">Pedido #{pedido.id}</span>
+                  <span className="pc-order-num">{tr('pedidoNum', { n: pedido.id })}</span>
                   <span className="pc-order-date">
-                    {formatearFecha(pedido.fecha)} · {piezas} {piezas === 1 ? 'pieza' : 'piezas'}
+                    {formatearFecha(pedido.fecha, lang)} · {piezas} {piezas === 1 ? tr('pieza') : tr('piezas')}
                   </span>
                 </div>
                 <span className={`pc-badge pc-badge-${pedido.status.toLowerCase()}`}>
@@ -124,7 +128,7 @@ export default function MisPedidosIsland() {
                       <img
                         className="pc-thumb"
                         src={d.producto?.imagen || IMAGEN_RESPALDO}
-                        alt={d.producto?.nombre ?? 'Producto no disponible'}
+                        alt={d.producto ? nombreDe(d.producto, lang) : tr('productoNoDisponible')}
                         onError={(e) => {
                           e.currentTarget.onerror = null;
                           e.currentTarget.src = IMAGEN_RESPALDO;
@@ -132,11 +136,11 @@ export default function MisPedidosIsland() {
                       />
                       <div className="pc-item-info">
                         {d.producto ? (
-                          <a href={`/producto/${d.producto.id}`} className="pc-item-name">
-                            {d.producto.nombre}
+                          <a href={r(`/producto/${d.producto.id}`)} className="pc-item-name">
+                            {nombreDe(d.producto, lang)}
                           </a>
                         ) : (
-                          <span className="pc-item-name">Producto no disponible</span>
+                          <span className="pc-item-name">{tr('productoNoDisponible')}</span>
                         )}
                         <span className="pc-item-sub">
                           {d.cantidad} × {mxn(d.precio_unitario)}
@@ -148,9 +152,9 @@ export default function MisPedidosIsland() {
 
                   {pedido.status === 'PENDIENTE' && (
                     <div className="pc-order-actions">
-                      <a href={`/checkout?pedido=${pedido.id}`} className="pc-btn pc-btn-morado">
+                      <a href={`${r('/checkout')}?pedido=${pedido.id}`} className="pc-btn pc-btn-morado">
                         <CreditCard size="1em" className="icono" />
-                        Pagar ahora
+                        {tr('pagarAhora')}
                       </a>
                     </div>
                   )}
@@ -165,14 +169,14 @@ export default function MisPedidosIsland() {
 
   return (
     <Envoltura>
-      <a href="/" className="pc-back">
+      <a href={r('/')} className="pc-back">
         <ArrowLeft size="1em" className="icono" />
-        Volver al catálogo
+        {tr('volverCatalogo')}
       </a>
 
       <h3 className="pc-title">
         <Package size="1em" className="icono" />
-        Mis pedidos
+        {tr('misPedidos')}
       </h3>
 
       {contenido}
