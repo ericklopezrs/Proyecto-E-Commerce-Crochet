@@ -4,8 +4,10 @@ import CatalogoIsland from '../components/islands/CatalogoIsland.jsx';
 import { getCategorias } from '../lib/data';
 
 const categorias = await getCategorias();
+const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
+const title = lang === 'en' ? 'Peluches Crochet — Home' : 'Peluches Crochet — Inicio';
 ---
 
-<Layout title="Peluches Crochet — Inicio" categorias={categorias}>
-  <CatalogoIsland client:load categorias={categorias} />
+<Layout title={title} categorias={categorias}>
+  <CatalogoIsland client:load categorias={categorias} lang={lang} />
 </Layout>

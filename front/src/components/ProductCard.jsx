@@ -1,6 +1,8 @@
 import { Eye, ShoppingCart } from 'lucide-react';
+import { traductor } from '../i18n/ui.js';
 
-export default function ProductCard({ producto, qty, availableStock, onView, onAdd }) {
+export default function ProductCard({ producto, qty, availableStock, onView, onAdd, lang = 'es' }) {
+  const tr = traductor(lang);
   return (
     <div
       className="product-card"
@@ -20,7 +22,7 @@ export default function ProductCard({ producto, qty, availableStock, onView, onA
         <div>
           <h3 className="product-name">{producto.nombre}</h3>
           <p className="product-desc">{producto.descripcion}</p>
-          <div className="product-stock">Stock: <span>{availableStock} uds</span></div>
+          <div className="product-stock">{tr('stock')}: <span>{availableStock} {tr('uds')}</span></div>
         </div>
         <div className="product-footer-col" onClick={(e) => e.stopPropagation()}>
           <span className="product-price">${producto.precio} MXN</span>
@@ -28,7 +30,7 @@ export default function ProductCard({ producto, qty, availableStock, onView, onA
             <button
               className="action-btn"
               onClick={() => onView(producto)}
-              aria-label={`Ver detalles de ${producto.nombre}`}
+              aria-label={tr('verDetallesDe', { n: producto.nombre })}
             >
               <Eye size="1em" className="icono" />
             </button>
@@ -36,9 +38,9 @@ export default function ProductCard({ producto, qty, availableStock, onView, onA
               className="primary-btn-sm"
               onClick={() => onAdd(producto, qty)}
               disabled={availableStock === 0}
-              aria-label={`Agregar ${producto.nombre} al carrito`}
+              aria-label={tr('agregarAlCarritoAria', { n: producto.nombre })}
             >
-              <ShoppingCart size="1em" className="icono" /> Agregar
+              <ShoppingCart size="1em" className="icono" /> {tr('agregar')}
             </button>
           </div>
         </div>

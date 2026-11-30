@@ -9,7 +9,18 @@ const COLOR_PRIMARIO = '#baa2f3'; // --color-primario (header y footer)
 const COLOR_FONDO = '#f1f5f9';    // --color-fondo (fondo de la tienda)
 
 export default defineConfig({
+  site: 'https://proyecto-e-commerce-crochet.vercel.app',
   output: 'server',
+
+  // Multi-idioma: español sin prefijo (/carrito) e inglés con /en (/en/carrito)
+  i18n: {
+    defaultLocale: 'es',
+    locales: ['es', 'en'],
+    routing: {
+      prefixDefaultLocale: false,
+    },
+  },
+
   integrations: [
     react(),
     AstroPWA({

@@ -3,8 +3,11 @@ import { User, Mail, Lock, Eye, EyeOff, UserPlus, AlertCircle, Loader2, CircleCh
 
 import { registrarUsuario } from '../../services/auth.js';
 import { showToastAfterRedirect } from '../../utils/toast.js';
+import { traductor, ruta } from '../../i18n/ui.js';
 
-export default function RegistroIsland() {
+export default function RegistroIsland({ lang = 'es' }) {
+  const tr = traductor(lang);
+  const login = ruta(lang, '/login');
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,7 +20,7 @@ export default function RegistroIsland() {
   useEffect(() => {
     if (!cuentaCreada) return;
     const espera = setTimeout(() => {
-      window.location.href = '/login';
+      window.location.href = login;
     }, 2500);
     return () => clearTimeout(espera);
   }, [cuentaCreada]);
@@ -26,19 +29,19 @@ export default function RegistroIsland() {
     e.preventDefault();
 
     if (!nombre.trim() || !email.trim() || !password || !confirm) {
-      setError('Completa todos los campos.');
+      setError(tr('errCampos'));
       return;
     }
     if (!email.includes('@')) {
-      setError('Escribe un correo válido.');
+      setError(tr('errCorreo'));
       return;
     }
     if (password.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres.');
+      setError(tr('errLargo'));
       return;
     }
     if (password !== confirm) {
-      setError('Las contraseñas no coinciden.');
+      setError(tr('errCoinciden'));
       return;
     }
 
@@ -47,8 +50,8 @@ export default function RegistroIsland() {
 
   try {
     await registrarUsuario(nombre, email, password);
-    showToastAfterRedirect('¡Cuenta creada! Ahora inicia sesión 🧸', 'success');
-    window.location.href = '/login';
+    showToastAfterRedirect(tr('cuentaCreadaToast'), 'success');
+    window.location.href = login;
   } catch (err) {
     setError(err.message);
     setLoading(false);
@@ -63,11 +66,11 @@ export default function RegistroIsland() {
             <div className="login-card">
               <div className="login-header">
                 <span className="login-title-icon exito"><CircleCheck size={22} /></span>
-                <h2 className="login-title">¡Cuenta creada!</h2>
-                <p className="login-subtitle">Ya puedes iniciar sesión. Te llevamos en un momento...</p>
+                <h2 className="login-title">{tr('cuentaCreada')}</h2>
+                <p className="login-subtitle">{tr('yaPuedes')}</p>
               </div>
-              <a href="/login" className="login-submit" style={{ textDecoration: 'none' }}>
-                Ir a iniciar sesión
+              <a href={login} className="login-submit" style={{ textDecoration: 'none' }}>
+                {tr('irIniciar')}
               </a>
             </div>
           </div>
@@ -84,8 +87,8 @@ export default function RegistroIsland() {
 
             <div className="login-header">
               <span className="login-title-icon"><UserPlus size={22} /></span>
-              <h2 className="login-title">Crear Cuenta</h2>
-              <p className="login-subtitle">Únete a nuestra familia</p>
+              <h2 className="login-title">{tr('crearCuenta')}</h2>
+              <p className="login-subtitle">{tr('unete')}</p>
             </div>
 
             {error && (
@@ -97,14 +100,14 @@ export default function RegistroIsland() {
 
             <form onSubmit={handleSubmit}>
               <div className="login-field">
-                <label className="login-label" htmlFor="nombre">Nombre</label>
+                <label className="login-label" htmlFor="nombre">{tr('nombre')}</label>
                 <div className="login-input-wrapper">
                   <span className="login-input-icon"><User size={16} /></span>
                   <input
                     id="nombre"
                     type="text"
                     className="login-input"
-                    placeholder="Tu nombre"
+                    placeholder={tr('placeholderNombre')}
                     value={nombre}
                     onChange={(e) => setNombre(e.target.value)}
                   />
@@ -112,14 +115,14 @@ export default function RegistroIsland() {
               </div>
 
               <div className="login-field">
-                <label className="login-label" htmlFor="email">Correo</label>
+                <label className="login-label" htmlFor="email">{tr('correo')}</label>
                 <div className="login-input-wrapper">
                   <span className="login-input-icon"><Mail size={16} /></span>
                   <input
                     id="email"
                     type="email"
                     className="login-input"
-                    placeholder="tucorreo@ejemplo.com"
+                    placeholder={tr('placeholderCorreo')}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
@@ -127,14 +130,14 @@ export default function RegistroIsland() {
               </div>
 
               <div className="login-field">
-                <label className="login-label" htmlFor="password">Contraseña</label>
+                <label className="login-label" htmlFor="password">{tr('contrasena')}</label>
                 <div className="login-input-wrapper">
                   <span className="login-input-icon"><Lock size={16} /></span>
                   <input
                     id="password"
                     type={showPassword ? 'text' : 'password'}
                     className="login-input with-toggle"
-                    placeholder="Mínimo 6 caracteres"
+                    placeholder={tr('minimo6')}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
@@ -142,7 +145,7 @@ export default function RegistroIsland() {
                     type="button"
                     className="login-toggle-password"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label="Mostrar contraseña"
+                    aria-label={tr('mostrarContrasena')}
                   >
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
@@ -150,14 +153,14 @@ export default function RegistroIsland() {
               </div>
 
               <div className="login-field">
-                <label className="login-label" htmlFor="confirm">Confirmar contraseña</label>
+                <label className="login-label" htmlFor="confirm">{tr('confirmar')}</label>
                 <div className="login-input-wrapper">
                   <span className="login-input-icon"><Lock size={16} /></span>
                   <input
                     id="confirm"
                     type={showPassword ? 'text' : 'password'}
                     className="login-input with-toggle"
-                    placeholder="Repite la contraseña"
+                    placeholder={tr('repite')}
                     value={confirm}
                     onChange={(e) => setConfirm(e.target.value)}
                   />
@@ -165,7 +168,7 @@ export default function RegistroIsland() {
                     type="button"
                     className="login-toggle-password"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label="Mostrar contraseña"
+                    aria-label={tr('mostrarContrasena')}
                   >
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
@@ -176,19 +179,19 @@ export default function RegistroIsland() {
                 {loading ? (
                   <>
                     <Loader2 size={16} className="login-spinner" />
-                    Creando cuenta...
+                    {tr('creando')}
                   </>
                 ) : (
                   <>
                     <UserPlus size={16} />
-                    Crear Cuenta
+                    {tr('crearCuenta')}
                   </>
                 )}
               </button>
             </form>
 
             <p className="login-footer">
-              ¿Ya tienes cuenta? <a href="/login">Inicia sesión</a>
+              {tr('yaTienes')} <a href={login}>{tr('iniciaSesionLink')}</a>
             </p>
 
           </div>

@@ -1,8 +1,10 @@
 import { CreditCard, ShoppingCart } from 'lucide-react';
 import { useState } from 'react';
 import { useCartStore } from '../../store/useCartStore.js';
+import { traductor, ruta } from '../../i18n/ui.js';
 
-export default function ProductActionsIsland({ producto }) {
+export default function ProductActionsIsland({ producto, lang = 'es' }) {
+  const tr = traductor(lang);
   const { addToCart } = useCartStore();
   const [qty, setQty] = useState(1);
   const maxStock = producto.stock ?? 10;
@@ -14,7 +16,7 @@ export default function ProductActionsIsland({ producto }) {
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '20px' }}>
         <label style={{ fontWeight: 'bold', fontSize: '14px', color: '#0f172a' }}>
-          Cantidad:
+          {tr('cantidad')}
         </label>
 
         <div className="qty-picker">
@@ -31,7 +33,7 @@ export default function ProductActionsIsland({ producto }) {
           onClick={() => addToCart(producto, qty)}
         >
           <ShoppingCart size="1em" className="icono" style={{ marginRight: '8px' }} />
-          Agregar al Carrito
+          {tr('agregarCarrito')}
         </button>
 
         <button
@@ -39,11 +41,11 @@ export default function ProductActionsIsland({ producto }) {
           style={{ flex: 1, padding: '10px 14px', fontSize: '13px' }}
           onClick={() => {
             addToCart(producto, qty);
-            window.location.href = '/carrito';
+            window.location.href = ruta(lang, '/carrito');
           }}
         >
           <CreditCard size="1em" className="icono" style={{ marginRight: '6px' }} />
-          Comprar Ahora
+          {tr('comprarAhora')}
         </button>
       </div>
     </div>

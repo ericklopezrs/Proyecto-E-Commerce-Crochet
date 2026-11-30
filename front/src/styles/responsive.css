@@ -1,40 +1,559 @@
 /* =========================================================
-   RESPONSIVE — reglas para tablet y celular de toda la tienda
-   Se importa en Layout.astro y LoginLayout.astro, DESPUÉS de App.css.
-   Puntos de corte:
-     1024px  tablet horizontal
-      768px  tablet / celular grande
-      560px  celular
-      420px  celular chico
+   RESPONSIVE (mobile-first) — se carga DESPUÉS de App.css
+   Base       = celular chico (< 360px)
+   ≥ 360px    = celular
+   ≥ 768px    = tablet
+   ≥ 1200px   = escritorio
+   Además: unidades dvh, orientación horizontal y safe areas
+   (notch / barra de inicio) con env(safe-area-inset-*).
    ========================================================= */
 
-/* El botón de filtros solo existe en celular */
-.sidebar-toggle {
-  display: none;
-}
+/* ===================== GENERAL (todas las pantallas) ===================== */
 
-/* Imágenes y videos nunca más anchos que su contenedor */
 img,
 video {
   max-width: 100%;
 }
 
-/* Pantallas de login y registro: que se pueda hacer scroll si no cabe */
+/* Alto real del celular (la barra de URL aparece y desaparece) */
+.app-wrapper {
+  min-height: 100vh;   /* respaldo para navegadores viejos */
+  min-height: 100dvh;
+}
+
+/* Safe areas: el contenido no queda debajo del notch ni de las esquinas */
+.header {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.main-container {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* Botón de idioma (ES / EN) en el header */
+.header-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+
+.header-lang-btn:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+/* Selector de idioma en login y registro */
+.selector-idioma-flotante {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  z-index: 10;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background-color: rgba(255, 255, 255, 0.9);
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+}
+
+.selector-idioma-flotante a {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #611d74;
+  text-decoration: none;
+}
+
+.selector-idioma-flotante a[aria-current='true'] {
+  background-color: #611d74;
+  color: #ffffff;
+}
+
+/* Login y registro: centrados y con scroll si no caben */
 body.login-img {
   overflow-y: auto;
 }
 
 body .login-page {
   min-height: 100vh;
+  min-height: 100dvh;
   height: auto;
-  padding: 24px 16px;
+  box-sizing: border-box;
+  padding: calc(56px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px))
+    calc(24px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+}
+
+body .adm-modal {
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+
+/* ===================== BASE = CELULAR (< 360px) ===================== */
+
+/* ---------- Header ---------- */
+.header-main {
+  padding: 10px 12px;
+  gap: 6px;
+}
+
+.header-side {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.header-side-left {
+  flex: 1 1 auto;
+}
+
+/* Los botones de la derecha no se encogen: cede espacio el logo */
+.header-side-right {
+  flex-shrink: 0;
+}
+
+.brand {
+  gap: 8px;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.brand-logo-img {
+  width: 36px;
+  height: 36px;
+}
+
+/* En pantallas muy chicas solo cabe el logo */
+.brand-title {
+  display: none;
+  font-size: 15px;
+  line-height: 1.05;
+  letter-spacing: 0;
+}
+
+.header-user {
+  gap: 4px;
+  margin-right: 4px;
+}
+
+.header-user-name {
+  display: none;
+}
+
+/* "Iniciar sesión" solo con su ícono */
+.header-login-btn {
+  font-size: 0;
+  padding: 9px;
+  margin-right: 4px;
+  white-space: nowrap;
+}
+
+.header-login-btn .icono {
+  font-size: 16px;
+  margin-right: 0 !important;
+}
+
+.search-toggle,
+.header-cart-button,
+.header-logout-btn {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+.search-expand {
+  flex-shrink: 0;
+}
+
+.search-expand:not(.open) {
+  gap: 0;
+}
+
+.search-expand.open .search-input {
+  width: 45vw;
+}
+
+/* Con el buscador abierto se ocultan el nombre y el idioma */
+.header-main:has(.search-expand.open) .brand-title,
+.header-main:has(.search-expand.open) .header-lang-btn {
+  display: none;
+}
+
+/* ---------- Categorías: se deslizan con el dedo ---------- */
+.category-bar {
+  justify-content: flex-start;
+  padding: 8px 12px;
+  scrollbar-width: none;
+}
+
+.category-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.category-chip {
+  flex-shrink: 0;
+}
+
+/* ---------- Layout: filtros arriba, catálogo abajo ---------- */
+.main-container {
+  flex-direction: column;
+}
+
+.sidebar,
+.content {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* abajo: espacio para el botón flotante del carrito */
+.content {
+  padding: 14px 12px calc(80px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Filtros plegables */
+.sidebar {
+  padding: 12px;
+}
+
+.sidebar-title {
+  display: none;
+}
+
+.sidebar-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  background-color: #ffffff;
+  border: 1px solid #d8c4d3;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.sidebar-toggle-flecha {
+  margin-left: auto;
+  transition: transform 0.2s;
+}
+
+.sidebar.abierto .sidebar-toggle-flecha {
+  transform: rotate(180deg);
+}
+
+.sidebar:not(.abierto) .sidebar-body {
+  display: none;
+}
+
+.sidebar.abierto .sidebar-body {
+  padding-top: 14px;
+}
+
+/* ---------- Banner ---------- */
+.ml-promo-banner-container {
+  height: 22vh;
+  height: 22dvh;
+  min-height: 130px;
+  margin-bottom: 16px;
+}
+
+/* ---------- Catálogo en dos columnas ---------- */
+.grid-productos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.product-image {
+  height: 115px;
+}
+
+.product-info {
+  padding: 10px;
+}
+
+.product-name {
+  font-size: 14px;
+}
+
+.product-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.product-price {
+  font-size: 16px;
+}
+
+.card-actions .primary-btn-sm {
+  padding: 8px 6px;
+}
+
+.section-title {
+  font-size: 18px;
+}
+
+/* ---------- Detalle de producto ---------- */
+.detail-container {
+  flex-direction: column;
+  gap: 18px;
+  padding: 16px;
+}
+
+.detail-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  max-height: 420px;
+}
+
+/* "Agregar al carrito" y "Comprar ahora" uno debajo del otro */
+.detalle-acciones {
+  flex-direction: column;
+  align-items: stretch !important;
+}
+
+.detalle-acciones > button {
+  flex: none !important;
+  width: 100%;
+  padding: 14px 20px !important;
+  font-size: 15px !important;
+}
+
+/* ---------- Carrito ---------- */
+.ml-cart-layout {
+  grid-template-columns: 1fr;
+}
+
+.ml-summary {
+  position: static;
+}
+
+/* ---------- Botón flotante del carrito (respeta la barra de inicio) ---------- */
+.floating-cart-button {
+  width: 52px;
+  height: 52px;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  font-size: 20px;
+}
+
+/* ---------- Footer ---------- */
+.footer {
+  padding: 20px calc(16px + env(safe-area-inset-right, 0px)) calc(80px + env(safe-area-inset-bottom, 0px))
+    calc(16px + env(safe-area-inset-left, 0px));
+}
+
+/* ---------- Login ---------- */
+body .login-card {
+  padding: 28px 20px;
+}
+
+/* ---------- Panel de administración ---------- */
+body .admin-kpis {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+body .admin-kpi {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+}
+
+body .admin-kpi-valor {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+body .admin-graficas {
+  grid-template-columns: 1fr;
+}
+
+body .admin-grafica-ancha {
+  grid-column: auto;
+}
+
+body .adm-buscador {
+  min-width: 0;
+  flex-basis: 100%;
+}
+
+body .adm-barra select {
+  flex: 1 1 140px;
+}
+
+body .adm-barra .adm-btn-primario {
+  margin-left: 0;
+  flex-basis: 100%;
+}
+
+body .adm-modal {
+  padding: 20px 16px;
+}
+
+body .adm-modal-acciones {
+  flex-wrap: wrap;
+}
+
+body .adm-modal-acciones > * {
+  flex: 1 1 auto;
+}
+
+/* Tablas del admin → una tarjeta por fila */
+body .adm-tabla-contenedor {
+  overflow-x: visible;
+  padding: 0;
+}
+
+body .adm-tabla-contenedor .adm-tabla,
+body .adm-tabla-contenedor .adm-tabla tbody,
+body .adm-tabla-contenedor .adm-tabla tr,
+body .adm-tabla-contenedor .adm-tabla td {
+  display: block;
+  width: 100%;
   box-sizing: border-box;
 }
 
-/* ===================== TABLET (≤ 1024px) ===================== */
-@media (max-width: 1024px) {
+body .adm-tabla-contenedor .adm-tabla thead {
+  display: none;
+}
+
+body .adm-tabla-contenedor .adm-tabla tr {
+  padding: 14px 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+body .adm-tabla-contenedor .adm-tabla tbody tr:last-child {
+  border-bottom: none;
+}
+
+body .adm-tabla-contenedor .adm-tabla td {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 0;
+  border: none;
+  text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Etiqueta de cada dato, sacada del data-label */
+body .adm-tabla-contenedor .adm-tabla td[data-label]::before {
+  content: attr(data-label);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: #64748b;
+  text-align: left;
+  flex-shrink: 0;
+}
+
+/* Primer dato de la fila = título de la tarjeta */
+body .adm-tabla-contenedor .adm-tabla td:first-child {
+  justify-content: flex-start;
+  text-align: left;
+  font-weight: 700;
+  font-size: 15px;
+  padding-bottom: 8px;
+}
+
+body .adm-tabla-contenedor .adm-tabla .adm-acciones {
+  justify-content: flex-start;
+  padding-top: 10px;
+  white-space: normal;
+}
+
+body .adm-tabla-contenedor .adm-acciones-fila {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+body .adm-tabla-contenedor .adm-tu {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+body .adm-tabla-contenedor .adm-cliente {
+  text-align: right;
+}
+
+body .adm-tabla-contenedor .adm-tabla .adm-detalle-fila td {
+  display: block;
+  text-align: left;
+}
+
+/* ===================== ≥ 360px — CELULAR ===================== */
+@media (min-width: 360px) {
+  .header-main {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .brand-title {
+    display: block;
+  }
+
+  /* Con sesión iniciada hay más botones: en celular solo cabe el logo */
+  .header-main:has(.header-user) .brand-title {
+    display: none;
+  }
+
+  .content {
+    padding: 16px 14px calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sidebar {
+    padding: 12px 14px;
+  }
+
+  .grid-productos {
+    gap: 12px;
+  }
+
+  .product-image {
+    height: 130px;
+  }
+}
+
+/* ===================== ≥ 768px — TABLET ===================== */
+@media (min-width: 768px) {
+  /* Header más grande, con nombre del usuario y texto en los botones */
   .header-main {
     padding: 12px 20px;
+    gap: 20px;
+  }
+
+  .header-side {
+    flex: 1;
+  }
+
+  .brand {
+    gap: 16px;
+    flex-shrink: 0;
   }
 
   .brand-logo-img {
@@ -42,472 +561,388 @@ body .login-page {
     height: 56px;
   }
 
-  .brand-title {
-    font-size: 26px;
+  .brand-title,
+  .header-main:has(.header-user) .brand-title {
+    display: block;
+    font-size: 22px;
+    line-height: normal;
+    letter-spacing: 0.5px;
   }
 
-  .content {
-    padding: 20px 20px 40px;
+  .header-user {
+    gap: 10px;
+    margin-right: 12px;
   }
 
-  .sidebar {
-    width: 210px;
-  }
-}
-
-/* ============ TABLET VERTICAL / CELULAR (≤ 768px) ============ */
-@media (max-width: 768px) {
-  /* ---------- Header ---------- */
-  .header-main {
-    padding: 10px 14px;
-    gap: 8px;
+  .header-login-btn {
+    font-size: 13px;
+    padding: 10px 18px;
+    margin-right: 12px;
   }
 
-  .header-side {
-    flex: 0 1 auto;
-    min-width: 0;
+  .header-login-btn .icono {
+    margin-right: 6px !important;
   }
 
-  .header-side-left {
-    flex: 1 1 auto;
+  .header-lang-btn {
+    width: 42px;
+    height: 42px;
+    margin-right: 10px;
+    font-size: 13px;
   }
 
-  /* Los botones de la derecha nunca se encogen: el que cede espacio es el logo */
-  .header-side-right {
-    flex-shrink: 0;
-  }
-
-  .search-expand {
-    flex-shrink: 0;
-  }
-
-  .search-expand:not(.open) {
-    gap: 0;
-  }
-
-  /* Con el buscador abierto se oculta el nombre para darle espacio */
-  .header-main:has(.search-expand.open) .brand-title {
-    display: none;
-  }
-
-  .brand {
-    gap: 8px;
-    min-width: 0;
-    flex-shrink: 1;
-  }
-
-  .brand-logo-img {
+  .search-toggle,
+  .header-cart-button,
+  .header-logout-btn {
     width: 42px;
     height: 42px;
   }
 
-  /* El nombre se acomoda en dos renglones en vez de cortarse */
-  .brand-title {
-    font-size: 17px;
-    line-height: 1.05;
-    letter-spacing: 0;
-  }
-
-  .header-user {
-    gap: 6px;
-    margin-right: 6px;
-  }
-
-  .header-user-name {
-    display: none;
-  }
-
-  .header-login-btn {
-    padding: 8px 12px;
-    margin-right: 6px;
-    white-space: nowrap;
-  }
-
-  .search-toggle,
-  .header-cart-button,
-  .header-logout-btn {
-    width: 36px;
-    height: 36px;
-    flex-shrink: 0;
-  }
-
   .search-expand.open .search-input {
-    width: 45vw;
+    width: min(340px, 30vw);
   }
 
-  /* ---------- Categorías: se deslizan con el dedo ---------- */
+  .header-main:has(.search-expand.open) .brand-title {
+    display: block;
+  }
+
+  .header-main:has(.search-expand.open) .header-lang-btn {
+    display: inline-flex;
+  }
+
   .category-bar {
-    justify-content: flex-start;
-    padding: 8px 14px;
-    scrollbar-width: none;
+    justify-content: center;
+    padding: 10px 20px;
   }
 
-  .category-bar::-webkit-scrollbar {
-    display: none;
-  }
-
-  .category-chip {
-    flex-shrink: 0;
-  }
-
-  /* ---------- Layout: filtros arriba, catálogo abajo ---------- */
+  /* Filtros a la izquierda, siempre abiertos */
   .main-container {
-    flex-direction: column;
+    flex-direction: row;
   }
 
-  .sidebar,
-  .content {
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 100%;
-  }
-
-  .content {
-    padding: 16px 14px 80px; /* abajo: espacio para el botón flotante del carrito */
-  }
-
-  /* Filtros plegables */
   .sidebar {
-    padding: 12px 14px;
+    width: 210px;
+    padding: 24px 16px;
   }
 
   .sidebar-title {
-    display: none;
+    display: block;
   }
 
   .sidebar-toggle {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    padding: 10px 14px;
-    background-color: #ffffff;
-    border: 1px solid #d8c4d3;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 700;
-    color: #0f172a;
-    cursor: pointer;
-  }
-
-  .sidebar-toggle-flecha {
-    margin-left: auto;
-    transition: transform 0.2s;
-  }
-
-  .sidebar.abierto .sidebar-toggle-flecha {
-    transform: rotate(180deg);
+    display: none;
   }
 
   .sidebar:not(.abierto) .sidebar-body {
-    display: none;
+    display: block;
   }
 
   .sidebar.abierto .sidebar-body {
-    padding-top: 14px;
-  }
-
-  /* ---------- Banner ---------- */
-  .ml-promo-banner-container {
-    height: 22vh;
-    min-height: 140px;
-    margin-bottom: 16px;
-  }
-
-  /* ---------- Detalle de producto ---------- */
-  .detail-container {
-    flex-direction: column;
-    gap: 18px;
-    padding: 16px;
-  }
-
-  .detail-image {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1 / 1;
-    max-height: 420px;
-  }
-
-  /* Botones "Agregar al carrito" y "Comprar ahora" uno debajo del otro */
-  .detalle-acciones {
-    flex-direction: column;
-    align-items: stretch !important;
-  }
-
-  .detalle-acciones > button {
-    flex: none !important;
-    width: 100%;
-    padding: 14px 20px !important;
-    font-size: 15px !important;
-  }
-
-  /* ---------- Carrito ---------- */
-  .ml-cart-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .ml-summary {
-    position: static;
-  }
-
-  /* ---------- Botón flotante del carrito ---------- */
-  .floating-cart-button {
-    width: 52px;
-    height: 52px;
-    right: 16px;
-    bottom: 16px;
-    font-size: 20px;
-  }
-
-  /* Espacio para que el botón flotante no tape el footer */
-  .footer {
-    padding-bottom: 80px;
-  }
-
-  /* ---------- Panel de administración ---------- */
-  body .admin-graficas {
-    grid-template-columns: 1fr;
-  }
-
-  body .admin-grafica-ancha {
-    grid-column: auto;
-  }
-
-  body .adm-buscador {
-    min-width: 0;
-    flex-basis: 100%;
-  }
-
-  body .adm-barra select {
-    flex: 1 1 140px;
-  }
-
-  body .adm-barra .adm-btn-primario {
-    margin-left: 0;
-    flex-basis: 100%;
-  }
-
-  /* Tablas del admin → una tarjeta por fila */
-  body .adm-tabla-contenedor {
-    overflow-x: visible;
-    padding: 0;
-  }
-
-  body .adm-tabla-contenedor .adm-tabla,
-  body .adm-tabla-contenedor .adm-tabla tbody,
-  body .adm-tabla-contenedor .adm-tabla tr,
-  body .adm-tabla-contenedor .adm-tabla td {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-  }
-
-  body .adm-tabla-contenedor .adm-tabla thead {
-    display: none;
-  }
-
-  body .adm-tabla-contenedor .adm-tabla tr {
-    padding: 14px 16px;
-    border-bottom: 1px solid #e2e8f0;
-  }
-
-  body .adm-tabla-contenedor .adm-tabla tbody tr:last-child {
-    border-bottom: none;
-  }
-
-  body .adm-tabla-contenedor .adm-tabla td {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding: 5px 0;
-    border: none;
-    text-align: right;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  /* Etiqueta de cada dato, sacada del data-label */
-  body .adm-tabla-contenedor .adm-tabla td[data-label]::before {
-    content: attr(data-label);
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-    color: #64748b;
-    text-align: left;
-    flex-shrink: 0;
-  }
-
-  /* Primer dato de la fila = título de la tarjeta */
-  body .adm-tabla-contenedor .adm-tabla td:first-child {
-    justify-content: flex-start;
-    text-align: left;
-    font-weight: 700;
-    font-size: 15px;
-    padding-bottom: 8px;
-  }
-
-  body .adm-tabla-contenedor .adm-tabla .adm-acciones {
-    justify-content: flex-start;
-    padding-top: 10px;
-    white-space: normal;
-  }
-
-  body .adm-tabla-contenedor .adm-acciones-fila {
-    display: flex;
-    flex-wrap: wrap;
-  }
-
-  body .adm-tabla-contenedor .adm-tu {
-    flex-shrink: 0;
-    white-space: nowrap;
-  }
-
-  body .adm-tabla-contenedor .adm-cliente {
-    text-align: right;
-  }
-
-  body .adm-tabla-contenedor .adm-tabla .adm-detalle-fila {
     padding-top: 0;
   }
 
-  body .adm-tabla-contenedor .adm-tabla .adm-detalle-fila td {
-    display: block;
-    text-align: left;
+  .content {
+    flex: 1;
+    min-width: 0; /* deja que se encoja junto a los filtros */
+    width: 100%;
+    max-width: 1000px;
+    padding: 20px 20px 40px;
   }
 
-  body .adm-modal {
-    padding: 20px 16px;
-    max-height: 90vh;
-    overflow-y: auto;
+  .ml-promo-banner-container {
+    height: 30vh;
+    height: 30dvh;
+    min-height: 0;
+    margin-bottom: 24px;
   }
-}
 
-/* ===================== CELULAR (≤ 560px) ===================== */
-@media (max-width: 560px) {
-  /* Catálogo en dos columnas */
+  /* Catálogo: tantas columnas como quepan */
   .grid-productos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 20px;
   }
 
   .product-image {
-    height: 130px;
+    height: 180px;
   }
 
   .product-info {
-    padding: 10px;
+    padding: 16px;
   }
 
   .product-name {
-    font-size: 14px;
+    font-size: 16px;
   }
 
   .product-desc {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    display: block;
+    -webkit-line-clamp: unset;
+    line-clamp: none;
+    overflow: visible;
   }
 
   .product-price {
-    font-size: 16px;
+    font-size: 18px;
   }
 
   .card-actions .primary-btn-sm {
-    padding: 8px 6px;
+    padding: 8px 12px;
   }
 
   .section-title {
-    font-size: 18px;
+    font-size: 20px;
   }
 
-  /* Tarjetas de números del admin, de dos en dos */
+  /* Detalle: foto a la izquierda */
+  .detail-container {
+    flex-direction: row;
+    gap: 32px;
+    padding: 24px;
+  }
+
+  .detail-image {
+    width: 280px;
+    height: 280px;
+    aspect-ratio: auto;
+  }
+
+  .detalle-acciones {
+    flex-direction: row;
+    align-items: center !important;
+  }
+
+  .detalle-acciones > button {
+    width: auto;
+  }
+
+  .detalle-acciones > button:first-child {
+    flex: 2 !important;
+  }
+
+  .detalle-acciones > button:last-child {
+    flex: 1 !important;
+    padding: 10px 14px !important;
+    font-size: 13px !important;
+  }
+
+  /* Carrito: lista y resumen lado a lado */
+  .ml-cart-layout {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+
+  .ml-summary {
+    position: sticky;
+  }
+
+  .floating-cart-button {
+    width: 60px;
+    height: 60px;
+    right: calc(28px + env(safe-area-inset-right, 0px));
+    bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+    font-size: 22px;
+  }
+
+  .footer {
+    padding: 20px calc(32px + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px))
+      calc(32px + env(safe-area-inset-left, 0px));
+  }
+
+  body .login-card {
+    padding: 40px 30px;
+  }
+
+  /* Admin: tablas normales otra vez */
   body .admin-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
   }
 
   body .admin-kpi {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 12px;
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
   }
 
   body .admin-kpi-valor {
-    font-size: 18px;
-    overflow-wrap: anywhere;
+    font-size: 22px;
   }
 
-  /* Login y registro */
-  body .login-card {
-    padding: 28px 20px;
+  body .adm-buscador {
+    min-width: 220px;
+    flex-basis: auto;
   }
 
-  body .adm-modal-acciones {
-    flex-wrap: wrap;
+  body .adm-barra select {
+    flex: 0 1 auto;
   }
 
-  body .adm-modal-acciones > * {
-    flex: 1 1 auto;
+  body .adm-barra .adm-btn-primario {
+    margin-left: auto;
+    flex-basis: auto;
+  }
+
+  body .adm-modal {
+    padding: 24px;
+  }
+
+  body .adm-tabla-contenedor {
+    overflow-x: auto;
+  }
+
+  body .adm-tabla-contenedor .adm-tabla {
+    display: table;
+  }
+
+  body .adm-tabla-contenedor .adm-tabla thead {
+    display: table-header-group;
+  }
+
+  body .adm-tabla-contenedor .adm-tabla tbody {
+    display: table-row-group;
+  }
+
+  body .adm-tabla-contenedor .adm-tabla tr {
+    display: table-row;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  body .adm-tabla-contenedor .adm-tabla td,
+  body .adm-tabla-contenedor .adm-tabla td:first-child {
+    display: table-cell;
+    width: auto;
+    padding: 12px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    text-align: left;
+    font-weight: inherit;
+    font-size: inherit;
+    vertical-align: middle;
+    overflow-wrap: normal;
+  }
+
+  body .adm-tabla-contenedor .adm-tabla tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  body .adm-tabla-contenedor .adm-tabla td[data-label]::before {
+    content: none;
+  }
+
+  body .adm-tabla-contenedor .adm-tabla .adm-acciones {
+    text-align: right;
+    white-space: nowrap;
+    padding-top: 12px;
+  }
+
+  body .adm-tabla-contenedor .adm-acciones-fila {
+    display: inline-flex;
+    flex-wrap: nowrap;
+  }
+
+  body .adm-tabla-contenedor .adm-cliente {
+    text-align: left;
   }
 }
 
-/* ================= CELULAR CHICO (≤ 420px) ================= */
-@media (max-width: 420px) {
+/* Gráficas del admin en dos columnas desde 900px */
+@media (min-width: 900px) {
+  body .admin-graficas {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  body .admin-grafica-ancha {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ===================== ≥ 1200px — ESCRITORIO ===================== */
+@media (min-width: 1200px) {
+  .header-main {
+    padding: 14px 32px;
+  }
+
   .brand-logo-img {
-    width: 36px;
-    height: 36px;
+    width: 70px;
+    height: 70px;
   }
 
-  .brand-title {
-    font-size: 15px;
+  .brand-title,
+  .header-main:has(.header-user) .brand-title {
+    font-size: 32px;
   }
 
-  /* "Iniciar sesión" y los botones del usuario solo con su ícono */
-  .header-login-btn {
-    font-size: 0;
-    padding: 9px;
-    margin-right: 4px;
+  /* El saludo "Hola, Roger" solo cabe en escritorio */
+  .header-user-name {
+    display: inline;
   }
 
-  .header-login-btn .icono {
-    font-size: 16px;
-    margin-right: 0 !important;
+  .category-bar {
+    padding: 10px 32px;
   }
 
-  .header-user {
-    gap: 4px;
-    margin-right: 4px;
+  .sidebar {
+    width: 240px;
   }
 
-  .search-toggle,
-  .header-cart-button,
-  .header-logout-btn {
+  .content {
+    padding: 24px 32px 40px;
+  }
+
+  .grid-productos {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+
+  .ml-cart-layout {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+}
+
+/* ============ CELULAR ACOSTADO (horizontal y poca altura) ============ */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Header más bajo para dejar ver contenido */
+  .header-main {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .brand-logo-img {
     width: 34px;
     height: 34px;
   }
 
-  .content {
-    padding: 14px 12px 80px;
-  }
-
-  .grid-productos {
-    gap: 10px;
-  }
-
-  .product-image {
-    height: 115px;
-  }
-}
-
-/* ============ CELULAR MUY CHICO (≤ 360px) ============ */
-@media (max-width: 360px) {
-  /* No cabe el nombre: se queda solo el logo */
   .brand-title {
-    display: none;
+    font-size: 18px;
+  }
+
+  .category-bar {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  /* El banner no se come toda la pantalla */
+  .ml-promo-banner-container {
+    height: 35dvh;
+    min-height: 0;
+  }
+
+  /* Detalle: foto y datos lado a lado */
+  .detail-container {
+    flex-direction: row;
+  }
+
+  .detail-image {
+    width: 38%;
+    max-height: 70dvh;
+    aspect-ratio: 1 / 1;
+  }
+
+  /* Login: arriba y con scroll, no centrado verticalmente */
+  body .login-page {
+    align-items: flex-start;
+  }
+
+  body .adm-modal {
+    max-height: 85dvh;
   }
 }

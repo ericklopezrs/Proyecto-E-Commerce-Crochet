@@ -3,8 +3,11 @@ import { Mail, Lock, LogIn, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-rea
 import { hacerLogin } from '../../services/auth.js';
 import { useAuthStore } from '../../store/useAuthStore.js';
 import { useCartStore } from '../../store/useCartStore.js';
+import { traductor, ruta } from '../../i18n/ui.js';
 
-export default function LoginIsland() {
+export default function LoginIsland({ lang = 'es' }) {
+  const tr = traductor(lang);
+  const inicio = ruta(lang, '/');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -14,14 +17,14 @@ export default function LoginIsland() {
   const access_token = useAuthStore((s) => s.access_token);
 
   useEffect(() => {
-    if (access_token) window.location.href = '/';
+    if (access_token) window.location.href = inicio;
   }, [access_token]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!email.trim() || !password) { setError('Completa todos los campos.'); return; }
-    if (!email.includes('@')) { setError('Escribe un correo válido.'); return; }
+    if (!email.trim() || !password) { setError(tr('errCampos')); return; }
+    if (!email.includes('@')) { setError(tr('errCorreo')); return; }
 
     setError('');
     setLoading(true);
@@ -33,7 +36,7 @@ export default function LoginIsland() {
 
       await useCartStore.persist.rehydrate();
 
-      window.location.href = '/';
+      window.location.href = inicio;
     } catch (err) {
       setError(err.message);
       setLoading(false);
@@ -48,8 +51,8 @@ export default function LoginIsland() {
 
             <div className="login-header">
               <span className="login-title-icon"><LogIn size={22} /></span>
-              <h2 className="login-title">Inicia Sesión</h2>
-              <p className="login-subtitle">Bienvenido de vuelta</p>
+              <h2 className="login-title">{tr('iniciaSesion')}</h2>
+              <p className="login-subtitle">{tr('bienvenido')}</p>
             </div>
 
             {error && (
@@ -61,14 +64,14 @@ export default function LoginIsland() {
 
             <form onSubmit={handleSubmit}>
               <div className="login-field">
-                <label className="login-label" htmlFor="email">Correo</label>
+                <label className="login-label" htmlFor="email">{tr('correo')}</label>
                 <div className="login-input-wrapper">
                   <span className="login-input-icon"><Mail size={16} /></span>
                   <input
                     id="email"
                     type="email"
                     className="login-input"
-                    placeholder="tucorreo@ejemplo.com"
+                    placeholder={tr('placeholderCorreo')}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
@@ -76,14 +79,14 @@ export default function LoginIsland() {
               </div>
 
               <div className="login-field">
-                <label className="login-label" htmlFor="password">Contraseña</label>
+                <label className="login-label" htmlFor="password">{tr('contrasena')}</label>
                 <div className="login-input-wrapper">
                   <span className="login-input-icon"><Lock size={16} /></span>
                   <input
                     id="password"
                     type={showPassword ? 'text' : 'password'}
                     className="login-input with-toggle"
-                    placeholder="Tu contraseña"
+                    placeholder={tr('placeholderContrasena')}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
@@ -91,7 +94,7 @@ export default function LoginIsland() {
                     type="button"
                     className="login-toggle-password"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label="Mostrar contraseña"
+                    aria-label={tr('mostrarContrasena')}
                   >
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
@@ -102,19 +105,19 @@ export default function LoginIsland() {
                 {loading ? (
                   <>
                     <Loader2 size={16} className="login-spinner" />
-                    Ingresando...
+                    {tr('ingresando')}
                   </>
                 ) : (
                   <>
                     <LogIn size={16} />
-                    Iniciar Sesión
+                    {tr('iniciarSesion')}
                   </>
                 )}
               </button>
             </form>
 
             <p className="login-footer">
-              ¿No tienes cuenta? <a href="/registro">Regístrate</a>
+              {tr('noTienesCuenta')} <a href={ruta(lang, '/registro')}>{tr('registrate')}</a>
             </p>
 
           </div>

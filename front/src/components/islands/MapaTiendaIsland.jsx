@@ -1,13 +1,14 @@
 import { MapContainer, TileLayer, CircleMarker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
+import { t } from '../../i18n/ui.js';
 
 const TIENDA = [20.7027, -103.3935];
 
-export default function MapaTiendaIsland() {
+export default function MapaTiendaIsland({ lang = 'es' }) {
   return (
     <div className="main-container">
       <main className="content">
-        <h3 className="section-title">Nuestra ubicación</h3>
+        <h3 className="section-title">{t(lang, 'nuestraUbicacion')}</h3>
         <MapContainer
           center={TIENDA}
           zoom={16}

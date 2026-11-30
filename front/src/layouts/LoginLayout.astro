@@ -1,11 +1,20 @@
 ---
 import PwaHead from '../components/PwaHead.astro';
 import '../styles/responsive.css';
-const {title = 'Peluches Crochet'} = Astro.props
+import { rutaBase, ruta } from '../i18n/ui.js';
+
+const {title = 'Peluches Crochet'} = Astro.props;
+const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
+
+// Esta misma página en el otro idioma
+const base = rutaBase(Astro.url.pathname);
+const urlEs = base;
+const urlEn = ruta('en', base);
+const sitio = Astro.site ?? Astro.url.origin;
 ---
 
 <!DOCTYPE html>
-<html lang="es">
+<html lang={lang}>
 <head>
     <meta charset="UTF-8">
     <link rel="icon" href="/iconocrochet.ico" />
@@ -16,10 +25,18 @@ const {title = 'Peluches Crochet'} = Astro.props
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&display=swap" rel="stylesheet">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <link rel="alternate" hreflang="es" href={new URL(urlEs, sitio).href} />
+    <link rel="alternate" hreflang="en" href={new URL(urlEn, sitio).href} />
+    <link rel="alternate" hreflang="x-default" href={new URL(urlEs, sitio).href} />
     <title>{title}</title>
 </head>
 <body class="login-img">
+    <!-- Selector de idioma -->
+    <nav class="selector-idioma-flotante" aria-label={lang === 'en' ? 'Language' : 'Idioma'}>
+      <a href={urlEs} lang="es" hreflang="es" aria-current={lang === 'es' ? 'true' : undefined}>ES</a>
+      <a href={urlEn} lang="en" hreflang="en" aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
+    </nav>
     <slot>
 
     </slot>

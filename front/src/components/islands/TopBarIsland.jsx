@@ -3,7 +3,9 @@ import { useCartStore } from '../../store/useCartStore.js';
 import { useUiStore } from '../../store/useUiStore.js';
 import { useAuthStore } from '../../store/useAuthStore.js';
 import { hacerLogout } from '../../services/auth.js';
-export default function TopBarIsland({ categorias }) {
+import { ruta } from '../../i18n/ui.js';
+export default function TopBarIsland({ categorias, lang = 'es', urlOtroIdioma = null }) {
+  const inicio = ruta(lang, '/');
   const cart = useCartStore((s) => s.cart);
   const clearCart = useCartStore((s) => s.clearCart);
   const searchTerm = useUiStore((s) => s.searchTerm);
@@ -26,7 +28,7 @@ export default function TopBarIsland({ categorias }) {
     }
     limpiarSesion();
     clearCart();
-    window.location.href = '/';
+    window.location.href = inicio;
   };
 
   return (
@@ -36,17 +38,19 @@ export default function TopBarIsland({ categorias }) {
       totalItemsCount={totalItemsCount}
       onGoHome={() => {
         setSelectedCategoria('TODAS');
-        if (window.location.pathname !== '/') window.location.href = '/';
+        if (window.location.pathname !== inicio) window.location.href = inicio;
       }}
-      onGoCart={() => (window.location.href = '/carrito')}
+      onGoCart={() => (window.location.href = ruta(lang, '/carrito'))}
       categorias={categorias}
       selectedCategoria={selectedCategoria}
       onSelectCategoria={(catId) => {
         setSelectedCategoria(catId);
-        if (window.location.pathname !== '/') window.location.href = '/';
+        if (window.location.pathname !== inicio) window.location.href = inicio;
       }}
       usuario={usuario}
       onLogout={handleLogout}
+      lang={lang}
+      urlOtroIdioma={urlOtroIdioma}
     />
   );
 }

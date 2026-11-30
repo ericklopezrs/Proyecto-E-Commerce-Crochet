@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useCartStore } from '../../store/useCartStore.js';
 import { fetchGraphQL } from '../../graphql/cliente.js';
 import PrecioUSD from '../PrecioUSD.jsx';
+import { traductor, ruta } from '../../i18n/ui.js';
 // Imagen de respaldo (no depende de internet) por si la foto no carga
 const IMAGEN_RESPALDO =
   'data:image/svg+xml;utf8,' +
@@ -18,7 +19,8 @@ const mxn = (n) =>
   Number(n).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) +
   ' MXN';
 
-export default function CartIsland() {
+export default function CartIsland({ lang = 'es' }) {
+  const tr = traductor(lang);
   const cart = useCartStore((s) => s.cart);
   const removeFromCart = useCartStore((s) => s.removeFromCart);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
@@ -38,23 +40,23 @@ export default function CartIsland() {
     <div className="main-container">
       <main className="content">
         <div className="ml-cart">
-          <a href="/" className="back-button" style={{ textDecoration: 'none' }}>
+          <a href={ruta(lang, '/')} className="back-button" style={{ textDecoration: 'none' }}>
             <ArrowLeft size="1em" className="icono" style={{ marginRight: '6px' }} />
-            Volver al catálogo
+            {tr('volverCatalogo')}
           </a>
 
           <h3 className="section-title">
             <ShoppingBasket size="1em" className="icono" style={{ marginRight: '8px' }} />
-            Tu Carrito{cart.length > 0 && ` (${totalPiezas})`}
+            {tr('tuCarrito')}{cart.length > 0 && ` (${totalPiezas})`}
           </h3>
 
           {cart.length === 0 ? (
             <div className="empty-cart">
               <ShoppingCart size="1em" className="icono" style={{ fontSize: '32px', display: 'block', margin: '0 auto 12px' }} />
-              El carrito está vacío.
+              {tr('carritoVacio')}
               <div style={{ marginTop: '16px' }}>
                 <a
-                  href="/"
+                  href={ruta(lang, '/')}
                   className="primary-btn"
                   style={{
                     display: 'inline-block',
@@ -62,7 +64,7 @@ export default function CartIsland() {
                     textDecoration: 'none',
                   }}
                 >
-                  Ver productos
+                  {tr('verProductos')}
                 </a>
               </div>
             </div>
@@ -77,7 +79,7 @@ export default function CartIsland() {
 
                   return (
                     <article key={producto.id} className="ml-item">
-                      <a href={`/producto/${producto.id}`} className="ml-thumb-link">
+                      <a href={ruta(lang, `/producto/${producto.id}`)} className="ml-thumb-link">
                         <img
                           className="ml-thumb"
                           src={producto.imagen || IMAGEN_RESPALDO}
@@ -90,16 +92,16 @@ export default function CartIsland() {
                       </a>
 
                       <div className="ml-item-main">
-                        <a href={`/producto/${producto.id}`} className="ml-item-name">
+                        <a href={ruta(lang, `/producto/${producto.id}`)} className="ml-item-name">
                           {producto.nombre}
                         </a>
-                        <span className="ml-item-unit">{mxn(producto.precio)} c/u</span>
+                        <span className="ml-item-unit">{mxn(producto.precio)} {tr('cu')}</span>
 
                         <div className="ml-item-actions">
                           <div className="ml-qty">
                             <button
                               type="button"
-                              aria-label="Quitar una unidad"
+                              aria-label={tr('quitarUnidad')}
                               onClick={() => updateQuantity(producto.id, cantidad - 1)}
                               disabled={cantidad <= 1}
                             >
@@ -108,7 +110,7 @@ export default function CartIsland() {
                             <span>{cantidad}</span>
                             <button
                               type="button"
-                              aria-label="Agregar una unidad"
+                              aria-label={tr('agregarUnidad')}
                               onClick={() => updateQuantity(producto.id, cantidad + 1)}
                               disabled={enMaximo}
                             >
@@ -118,12 +120,12 @@ export default function CartIsland() {
 
                           <span className={`ml-stock ${stock <= 1 || enMaximo ? 'alerta' : ''}`}>
                             {stock === 0
-                              ? 'Agotado'
+                              ? tr('agotado')
                               : stock === 1
-                              ? '¡Última disponible!'
+                              ? tr('ultima')
                               : enMaximo
-                              ? `Máximo disponible (${stock})`
-                              : `${stock} disponibles`}
+                              ? tr('maximo', { n: stock })
+                              : tr('disponibles', { n: stock })}
                           </span>
 
                           <button
@@ -132,7 +134,7 @@ export default function CartIsland() {
                             onClick={() => removeFromCart(producto.id)}
                           >
                             <Trash2 size="1em" className="icono" style={{ marginRight: '4px' }} />
-                            Eliminar
+                            {tr('eliminar')}
                           </button>
                         </div>
                       </div>
@@ -145,21 +147,21 @@ export default function CartIsland() {
 
               {/* ===== Resumen de compra ===== */}
               <aside className="ml-summary">
-                <h4 className="ml-summary-title">Resumen de compra</h4>
+                <h4 className="ml-summary-title">{tr('resumen')}</h4>
 
                 <div className="ml-summary-row">
                   <span>
-                    Productos ({totalPiezas})
+                    {tr('productos', { n: totalPiezas })}
                   </span>
                   <span>{mxn(total)}</span>
                 </div>
 
                 <div className="ml-summary-total">
-                  <span>Total</span>
+                  <span>{tr('total')}</span>
                   <span>{mxn(total)}</span>
                 </div>
                 <div className="ml-summary-row">
-                  <span>Equivalente aprox.</span>
+                  <span>{tr('equivalente')}</span>
                   <PrecioUSD mxn={total} />
                </div>
 
@@ -174,7 +176,7 @@ export default function CartIsland() {
                   }}
                 >
                   <CreditCard size="1em" className="icono" style={{ marginRight: '8px' }} />
-                  Continuar compra
+                  {tr('continuarCompra')}
                 </a>
               </aside>
             </div>

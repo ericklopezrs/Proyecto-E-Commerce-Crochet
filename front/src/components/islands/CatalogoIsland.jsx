@@ -9,6 +9,7 @@ import { fetchGraphQL } from '../../graphql/cliente.js';
 import { guardarProductosOffline } from '../../lib/offline.js';
 import Sidebar from '../Sidebar.jsx';
 import { filtrarProductos, DEFAULT_FILTERS } from '../../utils/filters.js';
+import { traductor, ruta } from '../../i18n/ui.js';
 
 const QUERY_CATEGORIAS = `
   query {
@@ -60,7 +61,8 @@ function aplicarCambio(categorias, p) {
   });
 }
 
-export default function CatalogoIsland({ categorias: categoriasIniciales }) {
+export default function CatalogoIsland({ categorias: categoriasIniciales, lang = 'es' }) {
+  const tr = traductor(lang);
   const { cart, getTotal, addToCart } = useCartStore();
   const { searchTerm, setSearchTerm, selectedCategoria } = useUiStore();
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
@@ -102,9 +104,9 @@ export default function CatalogoIsland({ categorias: categoriasIniciales }) {
 
   const tituloCatalogo =
     selectedCategoria === 'TODAS'
-      ? 'Catálogo Completo'
+      ? tr('catalogoCompleto')
       : categorias.find((c) => String(c.id) === String(selectedCategoria))
-          ?.nombre || 'Categoría';
+          ?.nombre || tr('categoria');
 
   return (
     <div className="main-container">
@@ -112,6 +114,7 @@ export default function CatalogoIsland({ categorias: categoriasIniciales }) {
         filters={filters}
         onFilterChange={handleFilterChange}
         onResetFilters={handleResetFilters}
+        lang={lang}
       />
 
       <main className="content">
@@ -120,7 +123,7 @@ export default function CatalogoIsland({ categorias: categoriasIniciales }) {
             src="https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=800&q=60"
             srcSet="https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=480&q=60 480w, https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=800&q=60 800w, https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=1200&q=60 1200w"
             sizes="(max-width: 768px) 60vw, 75vw"
-            alt="Peluches de crochet hechos a mano"
+            alt={tr('bannerAlt')}
             className="ml-promo-banner-img"
             width="1200"
             height="400"
@@ -133,7 +136,8 @@ export default function CatalogoIsland({ categorias: categoriasIniciales }) {
         <ContextPanel
           cart={cart}
           getTotal={getTotal}
-          onGoCart={() => (window.location.href = '/carrito')}
+          onGoCart={() => (window.location.href = ruta(lang, '/carrito'))}
+          lang={lang}
         />
 
         <h2 className="section-title">
@@ -144,7 +148,7 @@ export default function CatalogoIsland({ categorias: categoriasIniciales }) {
         {filteredProductos.length === 0 ? (
           <div className="empty-cart">
             <Search size="1em" className="icono" style={{ fontSize: '32px', display: 'block', margin: '0 auto 12px' }} />
-            No se encontraron productos {searchTerm && <> para "{searchTerm}"</>}.
+            {tr('sinResultados')} {searchTerm && <> {tr('para')} "{searchTerm}"</>}.
             <div
               style={{
                 marginTop: '16px',
@@ -154,11 +158,11 @@ export default function CatalogoIsland({ categorias: categoriasIniciales }) {
               }}
             >
               <button className="primary-btn-sm" onClick={handleResetFilters}>
-                Limpiar filtros
+                {tr('limpiarFiltros')}
               </button>
               {searchTerm && (
                 <button className="primary-btn-sm" onClick={() => setSearchTerm('')}>
-                  Limpiar búsqueda
+                  {tr('limpiarBusqueda')}
                 </button>
               )}
             </div>
@@ -171,8 +175,9 @@ export default function CatalogoIsland({ categorias: categoriasIniciales }) {
                 producto={prod}
                 qty={1}
                 availableStock={prod.stock ?? 10}
-                onView={(p) => (window.location.href = `/producto/${p.id}`)}
+                onView={(p) => (window.location.href = ruta(lang, `/producto/${p.id}`))}
                 onAdd={addToCart}
+                lang={lang}
               />
             ))}
           </div>

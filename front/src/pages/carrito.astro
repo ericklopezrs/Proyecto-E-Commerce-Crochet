@@ -4,8 +4,10 @@ import CartIsland from '../components/islands/CartIsland.jsx';
 import { getCategorias } from '../lib/data';
 
 const categorias = await getCategorias();
+const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
+const title = lang === 'en' ? 'Your Cart — Peluches Crochet' : 'Tu Carrito — Peluches Crochet';
 ---
 
-<Layout title="Tu Carrito — Peluches Crochet" categorias={categorias}>
-  <CartIsland client:load />
+<Layout title={title} categorias={categorias}>
+  <CartIsland client:load lang={lang} />
 </Layout>

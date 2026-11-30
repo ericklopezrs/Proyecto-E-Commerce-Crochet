@@ -1,10 +1,12 @@
-export default function Footer() {
+import { t, ruta } from '../i18n/ui.js';
+
+export default function Footer({ lang = 'es' }) {
   const currentYear = new Date().getFullYear();
   
   return (
     <footer className="footer">
       <p className="footer-text">
-        Peluches Crochet &copy; {currentYear} — Desarrollado por{' '}— <a href="/ubicacion" className="footer-link">Ubicación</a>
+        Peluches Crochet &copy; {currentYear} — {t(lang, 'desarrolladoPor')}{' '}— <a href={ruta(lang, '/ubicacion')} className="footer-link">{t(lang, 'ubicacion')}</a>
         <a href="https://github.com/ericklopezrs" target="_blank" rel="noopener noreferrer" className="footer-link">
           <svg
             className="icono"
