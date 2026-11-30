@@ -1,9 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
-
-import netlify from '@astrojs/netlify';
-
 import vercel from '@astrojs/vercel';
 import { AstroPWAIntegration as AstroPWA } from '@vite-pwa/astro';
 
@@ -17,6 +14,7 @@ export default defineConfig({
     react(),
     AstroPWA({
       registerType: 'autoUpdate',
+      strategies: 'buildSW',
       includeAssets: ['iconocrochet.ico', 'icons/apple-touch-icon.png'],
       manifest: {
         id: '/',
@@ -40,15 +38,13 @@ export default defineConfig({
           { src: '/capturas/tienda_celular.png', sizes: '1179x2556', type: 'image/png', label: 'Catálogo en celular' },
         ],
       },
-      workbox: {
-        // La tienda es SSR (no hay páginas HTML ya generadas), así que solo
-        // se guardan en caché los archivos estáticos. El offline va en la 3.3.
-        navigateFallback: null,
+      buildSW: {
+        swSrc: 'src/sw.js',
         globPatterns: ['**/*.{css,js,svg,png,ico,webp,woff2}'],
       },
-      // Para poder ver el manifiesto también con `npm run dev`
       devOptions: {
         enabled: true,
+        type: 'module',
       },
     }),
   ],

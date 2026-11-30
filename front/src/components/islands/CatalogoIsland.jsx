@@ -12,6 +12,12 @@ export default function CatalogoIsland({ categorias }) {
   const { searchTerm, setSearchTerm, selectedCategoria } = useUiStore();
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
 
+    // Guarda la ficha de TODOS los productos para verlos sin conexión (aunque no se abran)
+  useEffect(() => {
+    const ids = categorias.flatMap((c) => (c.productos || []).map((p) => p.id));
+    if (ids.length) guardarProductosOffline(ids);
+  }, [categorias]);
+
   const handleFilterChange = (name, value) =>
     setFilters((prev) => ({ ...prev, [name]: value }));
 
