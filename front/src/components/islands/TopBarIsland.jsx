@@ -4,7 +4,7 @@ import { useUiStore } from '../../store/useUiStore.js';
 import { useAuthStore } from '../../store/useAuthStore.js';
 import { hacerLogout } from '../../services/auth.js';
 import { ruta } from '../../i18n/ui.js';
-export default function TopBarIsland({ categorias, lang = 'es', urlOtroIdioma = null }) {
+export default function TopBarIsland({ categorias, lang = 'es', otrosIdiomas = [] }) {
   const inicio = ruta(lang, '/');
   const cart = useCartStore((s) => s.cart);
   const clearCart = useCartStore((s) => s.clearCart);
@@ -50,7 +50,7 @@ export default function TopBarIsland({ categorias, lang = 'es', urlOtroIdioma = 
       usuario={usuario}
       onLogout={handleLogout}
       lang={lang}
-      urlOtroIdioma={urlOtroIdioma}
+      otrosIdiomas={otrosIdiomas}
     />
   );
 }

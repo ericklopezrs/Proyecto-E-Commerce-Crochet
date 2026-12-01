@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useAuthStore } from '../../store/useAuthStore.js';
 import { obtenerMisPedidos } from '../../services/pedidos.js';
 import '../../styles/pedidos.css';
-import { traductor, ruta, nombreDe } from '../../i18n/ui.js';
+import { traductor, ruta, nombreDe, formatoDe } from '../../i18n/ui.js';
 
 const IMAGEN_RESPALDO =
   'data:image/svg+xml;utf8,' +
@@ -20,7 +20,7 @@ const mxn = (n) =>
   ' MXN';
 
 const formatearFecha = (iso, lang) =>
-  new Date(iso).toLocaleString(lang === 'en' ? 'en-US' : 'es-MX', {
+  new Date(iso).toLocaleString(formatoDe(lang), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',

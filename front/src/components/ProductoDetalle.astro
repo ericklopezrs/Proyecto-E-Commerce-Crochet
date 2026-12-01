@@ -1,13 +1,13 @@
 ---
-// Vista de detalle de un producto. La usan /producto/[id] y /en/producto/[id]
+// Vista de detalle de un producto (en cualquier idioma)
 import Layout from '../layouts/Layout.astro';
 import ProductActionsIsland from './islands/ProductActionsIsland.jsx';
 import PrecioUSD from './PrecioUSD.jsx';
 import { ArrowLeft } from 'lucide-react';
-import { t, ruta, localizar } from '../i18n/ui.js';
+import { t, ruta, localizar, IDIOMA_DEFAULT } from '../i18n/ui.js';
 
 const { producto, categorias } = Astro.props;
-const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
+const lang = Astro.locals.lang ?? IDIOMA_DEFAULT;
 // Nombre y descripción en el idioma de la página
 const p = localizar(producto, lang);
 

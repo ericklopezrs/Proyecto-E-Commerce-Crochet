@@ -2,10 +2,11 @@
 import Layout from '../layouts/Layout.astro';
 import CartIsland from '../components/islands/CartIsland.jsx';
 import { getCategorias } from '../lib/data';
+import { t, IDIOMA_DEFAULT } from '../i18n/ui.js';
 
 const categorias = await getCategorias();
-const lang = Astro.locals.lang ?? 'es';
-const title = lang === 'en' ? 'Your Cart — Peluches Crochet' : 'Tu Carrito — Peluches Crochet';
+const lang = Astro.locals.lang ?? IDIOMA_DEFAULT;
+const title = t(lang, 'tituloCarrito');
 ---
 
 <Layout title={title} categorias={categorias}>

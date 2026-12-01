@@ -2,11 +2,12 @@
 import Layout from '../layouts/Layout.astro';
 import MisPedidosIsland from '../components/islands/MisPedidosIsland.jsx';
 import { getCategorias } from '../lib/data';
+import { t, IDIOMA_DEFAULT } from '../i18n/ui.js';
 
 const categorias = await getCategorias();
-const lang = Astro.locals.lang ?? 'es';
+const lang = Astro.locals.lang ?? IDIOMA_DEFAULT;
 ---
 
-<Layout title={lang === 'en' ? 'My orders — Peluches Crochet' : 'Mis pedidos — Peluches Crochet'} categorias={categorias}>
+<Layout title={t(lang, 'tituloMisPedidos')} categorias={categorias}>
   <MisPedidosIsland client:only="react" lang={lang} />
 </Layout>

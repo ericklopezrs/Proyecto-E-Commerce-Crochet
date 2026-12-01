@@ -2,10 +2,11 @@
 import Layout from '../layouts/Layout.astro';
 import CatalogoIsland from '../components/islands/CatalogoIsland.jsx';
 import { getCategorias } from '../lib/data';
+import { t, IDIOMA_DEFAULT } from '../i18n/ui.js';
 
 const categorias = await getCategorias();
-const lang = Astro.locals.lang ?? 'es';
-const title = lang === 'en' ? 'Peluches Crochet — Home' : 'Peluches Crochet — Inicio';
+const lang = Astro.locals.lang ?? IDIOMA_DEFAULT;
+const title = t(lang, 'tituloInicio');
 ---
 
 <Layout title={title} categorias={categorias}>

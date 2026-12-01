@@ -1,15 +1,14 @@
 ---
 import PwaHead from '../components/PwaHead.astro';
 import '../styles/responsive.css';
-import { rutaBase, ruta } from '../i18n/ui.js';
+import { t, alternativas, IDIOMA_DEFAULT } from '../i18n/ui.js';
 
 const {title = 'Peluches Crochet'} = Astro.props;
-const lang = Astro.locals.lang ?? 'es';
+const lang = Astro.locals.lang ?? IDIOMA_DEFAULT;
 
-// Esta misma página en el otro idioma
-const base = rutaBase(Astro.url.pathname);
-const urlEs = base;
-const urlEn = ruta('en', base);
+// Esta misma página en cada idioma (hreflang y selector)
+const versiones = alternativas(Astro.url.pathname);
+const urlDefault = versiones.find((v) => v.codigo === IDIOMA_DEFAULT)?.url;
 const sitio = Astro.site ?? Astro.url.origin;
 ---
 
@@ -26,16 +25,26 @@ const sitio = Astro.site ?? Astro.url.origin;
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&display=swap" rel="stylesheet">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <link rel="alternate" hreflang="es" href={new URL(urlEs, sitio).href} />
-    <link rel="alternate" hreflang="en" href={new URL(urlEn, sitio).href} />
-    <link rel="alternate" hreflang="x-default" href={new URL(urlEs, sitio).href} />
+    {versiones.map((v) => (
+      <link rel="alternate" hreflang={v.codigo} href={new URL(v.url, sitio).href} />
+    ))}
+    {urlDefault && <link rel="alternate" hreflang="x-default" href={new URL(urlDefault, sitio).href} />}
     <title>{title}</title>
 </head>
 <body class="login-img">
     <!-- Selector de idioma -->
-    <nav class="selector-idioma-flotante" aria-label={lang === 'en' ? 'Language' : 'Idioma'}>
-      <a href={urlEs} lang="es" hreflang="es" aria-current={lang === 'es' ? 'true' : undefined}>ES</a>
-      <a href={urlEn} lang="en" hreflang="en" aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
+    <nav class="selector-idioma-flotante" aria-label={t(lang, 'idioma')}>
+      {versiones.map((v) => (
+        <a
+          href={v.url}
+          lang={v.codigo}
+          hreflang={v.codigo}
+          title={v.nombre}
+          aria-current={v.codigo === lang ? 'true' : undefined}
+        >
+          {v.corto}
+        </a>
+      ))}
     </nav>
     <slot>
 

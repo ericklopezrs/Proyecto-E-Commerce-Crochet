@@ -9,7 +9,7 @@ import {
 } from '../../services/pedidos.js';
 import { buscarPorCP } from '../../services/direccion.js';
 import PrecioUSD from '../PrecioUSD.jsx';
-import { traductor, ruta, nombreDe, motivoEn } from '../../i18n/ui.js';
+import { traductor, ruta, nombreDe, motivoPago, formatoDe } from '../../i18n/ui.js';
 import '../../styles/pedidos.css';
 
 const PUBLIC_KEY = import.meta.env.PUBLIC_MP_PUBLIC_KEY;
@@ -32,78 +32,8 @@ function cargarSdkMP() {
 }
 
 
-// status_detail que manda Mercado Pago cuando el pago falla.
-// Algunos códigos no vienen en la documentación de Orders, así que también
-// incluimos los nombres viejos (cc_rejected_*) por si llegan así.
-const MOTIVOS = {
-  // OTHE
-  rejected_by_issuer: 'Rechazado por error general',
-  cc_rejected_other_reason: 'Rechazado por error general',
-
-  // FUND
-  insufficient_amount: 'Rechazado por importe insuficiente',
-  card_insufficient_amount: 'Rechazado por importe insuficiente',
-  cc_rejected_insufficient_amount: 'Rechazado por importe insuficiente',
-
-  // SECU / EXPI / FORM / CARD
-  bad_filled_card_data: 'Rechazado debido a un error de formulario',
-  cc_rejected_bad_filled_other: 'Rechazado debido a un error de formulario',
-  cc_rejected_bad_filled_security_code: 'Rechazado por código de seguridad inválido',
-  cc_rejected_bad_filled_date: 'Rechazado debido a un problema de fecha de vencimiento',
-  cc_rejected_bad_filled_card_number: 'Rechazado por falta de card_number',
-
-  // CALL
-  required_call_for_authorize: 'Rechazado con validación para autorizar',
-  cc_rejected_call_for_authorize: 'Rechazado con validación para autorizar',
-
-  // INST
-  invalid_installments: 'Rechazado por cuotas invalidas',
-  cc_rejected_invalid_installments: 'Rechazado por cuotas invalidas',
-
-  // DUPL
-  duplicated_payment: 'Rechazado por pago duplicado',
-  cc_rejected_duplicated_payment: 'Rechazado por pago duplicado',
-
-  // LOCK
-  card_disabled: 'Rechazado por tarjeta deshabilitada',
-  cc_rejected_card_disabled: 'Rechazado por tarjeta deshabilitada',
-
-  // CTNA
-  card_type_not_allowed: 'Rechazado por tipo de tarjeta no permitida',
-  cc_rejected_card_type_not_allowed: 'Rechazado por tipo de tarjeta no permitida',
-
-  // ATTE
-  max_attempts_exceeded: 'Rechazado debido a intentos excedidos del pin de la tarjeta',
-  cc_rejected_max_attempts: 'Rechazado debido a intentos excedidos del pin de la tarjeta',
-
-  // BLAC
-  high_risk: 'Rechazado por estar en lista negra',
-  cc_rejected_blacklist: 'Rechazado por estar en lista negra',
-  cc_rejected_high_risk: 'Rechazado por estar en lista negra',
-
-  // UNSU
-  unsupported: 'No soportado',
-  cc_rejected_unsupported: 'No soportado',
-
-  // TEST
-  amount_limit_exceeded: 'Usado para aplicar regla de montos',
-
-  // Sin mensaje en tu lista: se quedan los anteriores
-  invalid_card_token: 'Los datos de la tarjeta expiraron. Vuelve a capturarlos.',
-  processing_error: 'Hubo un error al procesar el pago. Intenta de nuevo en unos minutos.',
-  '3ds_challenge_expired': 'Se acabó el tiempo para validar el pago con tu banco.',
-  expired: 'El pago expiró antes de completarse.',
-  canceled: 'El pago fue cancelado.',
-};
-
-// CONT
-const MOTIVOS_PENDIENTE = {
-  in_process: 'Pendiente de pago',
-  pending_review_manual: 'Pendiente de pago',
-  in_review: 'Pendiente de pago',
-  contingency: 'Pendiente de pago',
-  pending_contingency: 'Pendiente de pago',
-};
+// Los mensajes de Mercado Pago por status_detail están en
+// i18n/textos/<idioma>.json → "motivosPago"
 
 const mxn = (n) =>
   '$' + Number(n).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' MXN';
@@ -281,7 +211,7 @@ export default function CheckoutIsland({ lang = 'es' }) {
           estado: 'PENDIENTE',
           total,
           pedidoId,
-          motivo: motivoEn(lang, MOTIVOS_PENDIENTE[pago.mp_status_detail] ?? ''),
+          motivo: motivoPago(lang, pago.mp_status_detail, ''),
         });
       } else {
         // RECHAZADO / CANCELADO: ese pedido ya murió (el stock se regresó)
@@ -289,7 +219,7 @@ export default function CheckoutIsland({ lang = 'es' }) {
         setResultado({
           estado: pago.pedido_status,
           total,
-          motivo: motivoEn(lang, MOTIVOS[pago.mp_status_detail] ?? 'Rechazado por error general'),
+          motivo: motivoPago(lang, pago.mp_status_detail, tr('rechazadoGeneral')),
         });
       }
     } catch (err) {
@@ -320,7 +250,7 @@ export default function CheckoutIsland({ lang = 'es' }) {
         await cargarSdkMP();
         if (cancelado) return;
 
-        const mp = new window.MercadoPago(PUBLIC_KEY, { locale: lang === 'en' ? 'en-US' : 'es-MX' });
+        const mp = new window.MercadoPago(PUBLIC_KEY, { locale: formatoDe(lang) });
         controller = await mp.bricks().create('cardPayment', BRICK_ID, {
           initialization: { amount: total },
           customization: {

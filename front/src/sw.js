@@ -19,12 +19,27 @@ const RECURSOS = 'recursos-v1'; // imágenes y demás assets vistos en runtime
 const ACTUALES = [PRECACHE, PAGINAS, DATOS, RECURSOS];
 const MAX_RECURSOS = 200;
 
+// Idiomas de la tienda (los mismos que src/i18n/idiomas.json).
+// El primero es el idioma por defecto (sin prefijo en la URL).
+const IDIOMAS = ['es', 'en'];
+const IDIOMA_DEFAULT = IDIOMAS[0];
+const OTROS = IDIOMAS.slice(1);
+
+const prefijo = (lang) => (lang === IDIOMA_DEFAULT || !IDIOMAS.includes(lang) ? '' : `/${lang}`);
+const idiomaDeRuta = (pathname) => {
+  const primero = pathname.split('/')[1];
+  return OTROS.includes(primero) ? primero : IDIOMA_DEFAULT;
+};
+
+// Página "sin conexión": offline.html para el idioma por defecto, offline-<idioma>.html para los demás
 const OFFLINE_URL = new URL('offline.html', self.registration.scope).href;
-const OFFLINE_URL_EN = new URL('offline-en.html', self.registration.scope).href;
-// Páginas que nunca se guardan (también su versión en inglés /en/...)
-const PRIVADAS = /^\/(?:en\/)?(admin|checkout|login|registro|mis-pedidos|api)(\/|$)/;
-// Inicio en cada idioma: se guardan al instalar
-const INICIOS = ['/', '/en'];
+const offlineDe = (lang) =>
+  lang === IDIOMA_DEFAULT ? OFFLINE_URL : new URL(`offline-${lang}.html`, self.registration.scope).href;
+
+// Páginas que nunca se guardan (en cualquier idioma: /checkout, /en/checkout...)
+const PRIVADAS = new RegExp(`^\\/(?:(?:${OTROS.join('|')})\\/)?(admin|checkout|login|registro|mis-pedidos|api)(\\/|$)`);
+// Inicio en cada idioma: se guardan al instalar ("/", "/en"...)
+const INICIOS = IDIOMAS.map((l) => prefijo(l) || '/');
 const DEV = /^\/(@|src\/|node_modules\/|__)/; // no interceptar el servidor de Vite
 
 // ───────────────────────── INSTALL: precache del shell ─────────────────────────
@@ -41,7 +56,7 @@ self.addEventListener('install', (event) => {
       for (const e of MANIFEST) {
         urls.add(new URL(typeof e === 'string' ? e : e.url, self.registration.scope).href);
       }
-      urls.add(OFFLINE_URL_EN); // página offline en inglés (opcional)
+      OTROS.forEach((l) => urls.add(offlineDe(l))); // páginas offline de los otros idiomas (opcionales)
       urls.delete(OFFLINE_URL);
       await Promise.allSettled([...urls].map((u) => cache.add(new Request(u, { cache: 'reload' }))));
 
@@ -81,9 +96,9 @@ self.addEventListener('message', (event) => {
   if (data?.type === 'CACHEAR_PRODUCTOS') event.waitUntil(cachearProductos(data.ids || [], data.lang));
 });
 
-// Descarga /producto/:id (o /en/producto/:id) de cada producto en segundo plano
-async function cachearProductos(ids, lang = 'es') {
-  const prefijo = lang === 'en' ? '/en' : '';
+// Descarga /producto/:id (o /<idioma>/producto/:id) de cada producto en segundo plano
+async function cachearProductos(ids, lang = IDIOMA_DEFAULT) {
+  const pre = prefijo(lang);
   const paginas = await caches.open(PAGINAS);
   const imagenes = new Set();
   const cola = [...new Set(ids.map(String))].filter((id) => /^[\w-]+$/.test(id));
@@ -92,7 +107,7 @@ async function cachearProductos(ids, lang = 'es') {
   const trabajar = async () => {
     while (cola.length) {
       const id = cola.shift();
-      const ruta = new URL(`${prefijo}/producto/${id}`, self.location.origin).href;
+      const ruta = new URL(`${pre}/producto/${id}`, self.location.origin).href;
       try {
         const previa = await paginas.match(ruta);
         const fecha = previa ? Date.parse(previa.headers.get('date') || '') : NaN;
@@ -265,9 +280,9 @@ async function graphql(request) {
 // ───────────────────────── Respuestas de respaldo ─────────────────────────
 // Página "sin conexión" en el idioma de la ruta que se pidió
 async function paginaOffline(pathname = '/') {
-  const enIngles = /^\/en(\/|$)/.test(pathname);
+  const lang = idiomaDeRuta(pathname);
   return (
-    (enIngles && (await caches.match(OFFLINE_URL_EN))) ||
+    (lang !== IDIOMA_DEFAULT && (await caches.match(offlineDe(lang)))) ||
     (await caches.match(OFFLINE_URL)) ||
     new Response('Sin conexión', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
   );

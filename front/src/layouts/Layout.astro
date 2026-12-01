@@ -6,26 +6,22 @@ import Footer from '../components/Footer.jsx';
 import PwaHead from '../components/PwaHead.astro';
 import '../styles/App.css';
 import '../styles/responsive.css';
-import { rutaBase, ruta, tieneTraduccion } from '../i18n/ui.js';
+import { t, alternativas, IDIOMA_DEFAULT } from '../i18n/ui.js';
 
-// Idioma actual según la URL (/en/... = inglés)
-const lang = Astro.locals.lang ?? 'es';
+// Idioma de la petición (lo pone src/middleware.js según la URL)
+const lang = Astro.locals.lang ?? IDIOMA_DEFAULT;
 
 const {
   title = 'Peluches Crochet',
-  description = lang === 'en'
-    ? 'Online store of handmade crochet plushies and amigurumis. Characters, animals and unique gifts shipped across Mexico.'
-    : 'Tienda en línea de peluches y amigurumis tejidos a mano en crochet. Compra personajes, animales y regalos únicos con envío a todo México.',
+  description = t(lang, 'descripcionSitio'),
   categorias = [],
 } = Astro.props;
 
-// Versiones de esta misma página en cada idioma (para hreflang y el selector)
-const base = rutaBase(Astro.url.pathname);
-const traducida = tieneTraduccion(base);
-const urlEs = base;
-const urlEn = ruta('en', base);
+// Esta misma página en cada idioma (para hreflang y el selector)
+const versiones = alternativas(Astro.url.pathname);
 const sitio = Astro.site ?? Astro.url.origin;
-const urlOtroIdioma = traducida ? (lang === 'es' ? urlEn : urlEs) : null;
+const urlDefault = versiones.find((v) => v.codigo === IDIOMA_DEFAULT)?.url;
+const otrosIdiomas = versiones.filter((v) => v.codigo !== lang);
 ---
 
 <!doctype html>
@@ -38,13 +34,10 @@ const urlOtroIdioma = traducida ? (lang === 'es' ? urlEn : urlEs) : null;
     <link rel="icon" href="/iconocrochet.ico" />
     <PwaHead />
 
-    {traducida && (
-      <>
-        <link rel="alternate" hreflang="es" href={new URL(urlEs, sitio).href} />
-        <link rel="alternate" hreflang="en" href={new URL(urlEn, sitio).href} />
-        <link rel="alternate" hreflang="x-default" href={new URL(urlEs, sitio).href} />
-      </>
-    )}
+    {versiones.map((v) => (
+      <link rel="alternate" hreflang={v.codigo} href={new URL(v.url, sitio).href} />
+    ))}
+    {urlDefault && <link rel="alternate" hreflang="x-default" href={new URL(urlDefault, sitio).href} />}
 
     <link rel="preconnect" href="https://images.unsplash.com" />
     <link rel="preconnect" href="https://proyecto-e-commerce-crochet.onrender.com" />
@@ -53,7 +46,7 @@ const urlOtroIdioma = traducida ? (lang === 'es' ? urlEn : urlEs) : null;
   </head>
   <body>
     <div class="app-wrapper">
-      <TopBarIsland client:load categorias={categorias} lang={lang} urlOtroIdioma={urlOtroIdioma} />
+      <TopBarIsland client:load categorias={categorias} lang={lang} otrosIdiomas={otrosIdiomas} />
       <FloatingCartIsland client:idle lang={lang} />
       <slot />
       <Footer lang={lang} />

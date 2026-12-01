@@ -1,6 +1,7 @@
 ---
 import ProductoDetalle from '../../components/ProductoDetalle.astro';
 import { getCategorias } from '../../lib/data';
+import { ruta, IDIOMA_DEFAULT } from '../../i18n/ui.js';
 
 const { id } = Astro.params;
 const categorias = await getCategorias();
@@ -10,7 +11,7 @@ const producto = categorias
   .find((p) => String(p.id) === String(id));
 
 if (!producto) {
-  return Astro.redirect(Astro.locals.lang === 'en' ? '/en' : '/');
+  return Astro.redirect(ruta(Astro.locals.lang ?? IDIOMA_DEFAULT, '/'));
 }
 ---
 

@@ -2,9 +2,10 @@
 import Layout from '../layouts/Layout.astro';
 import MapaTiendaIsland from '../components/islands/MapaTiendaIsland.jsx';
 import { getCategorias } from '../lib/data';
+import { t, IDIOMA_DEFAULT } from '../i18n/ui.js';
 const categorias = await getCategorias();
-const lang = Astro.locals.lang ?? 'es';
-const title = lang === 'en' ? 'Location — Peluches Crochet' : 'Ubicación — Peluches Crochet';
+const lang = Astro.locals.lang ?? IDIOMA_DEFAULT;
+const title = t(lang, 'tituloUbicacion');
 ---
 <Layout title={title} categorias={categorias}>
   <MapaTiendaIsland client:only="react" lang={lang} />

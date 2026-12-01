@@ -1,0 +1,7 @@
+{
+  "porDefecto": "es",
+  "idiomas": {
+    "es": { "nombre": "Español", "corto": "ES", "formato": "es-MX" },
+    "en": { "nombre": "English", "corto": "EN", "formato": "en-US" }
+  }
+}

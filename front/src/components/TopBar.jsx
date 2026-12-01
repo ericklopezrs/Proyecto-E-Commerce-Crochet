@@ -15,7 +15,7 @@ export default function TopBar({
   usuario,
   onLogout,
   lang = 'es',
-  urlOtroIdioma = null,
+  otrosIdiomas = [],
 }) {
   const tr = traductor(lang);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -99,20 +99,21 @@ export default function TopBar({
             </a>
           )}
 
-          {/* Selector de idioma: lleva a la misma página en el otro idioma */}
-          {urlOtroIdioma && (
+          {/* Selector de idioma: un botón por cada otro idioma disponible */}
+          {otrosIdiomas.map((idioma) => (
             <a
-              href={urlOtroIdioma}
+              key={idioma.codigo}
+              href={idioma.url}
               className="header-lang-btn"
-              hrefLang={lang === 'es' ? 'en' : 'es'}
-              lang={lang === 'es' ? 'en' : 'es'}
-              title={tr('cambiarIdioma')}
-              aria-label={`${tr('cambiarIdioma')}: ${lang === 'es' ? 'English' : 'Español'}`}
+              hrefLang={idioma.codigo}
+              lang={idioma.codigo}
+              title={`${tr('cambiarIdioma')}: ${idioma.nombre}`}
+              aria-label={`${tr('cambiarIdioma')}: ${idioma.nombre}`}
               data-astro-reload
             >
-              {lang === 'es' ? 'EN' : 'ES'}
+              {idioma.corto}
             </a>
-          )}
+          ))}
 
           <button
             className="header-cart-button"
