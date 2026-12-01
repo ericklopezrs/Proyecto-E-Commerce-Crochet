@@ -7,7 +7,6 @@ import { obtenerDashboardAdmin } from '../../services/dashboard.js';
 const fmtMXN = (n) =>
   `$${new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(n || 0)}`;
 
-// ====== GRÁFICA 1: BARRAS ======
 function GraficaBarras({ datos }) {
   const ancho = 320, alto = 180, base = 150, margen = 20;
   const maximo = Math.max(1, ...datos.map((d) => d.valor));
@@ -33,7 +32,6 @@ function GraficaBarras({ datos }) {
   );
 }
 
-// ====== GRÁFICA 2: LÍNEA CON ÁREA ======
 function GraficaLinea({ datos }) {
   const ancho = 320, alto = 180, base = 150, margen = 20;
   const maximo = Math.max(1, ...datos.map((d) => d.valor));
@@ -65,7 +63,6 @@ function GraficaLinea({ datos }) {
   );
 }
 
-// ====== GRÁFICA 3: DONA ======
 function GraficaDona({ datos }) {
   let acumulado = 0;
   return (

@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import MapaTiendaIsland from '../components/islands/MapaTiendaIsland.jsx';
 import { getCategorias } from '../lib/data';
 const categorias = await getCategorias();
-const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
+const lang = Astro.locals.lang ?? 'es';
 const title = lang === 'en' ? 'Location — Peluches Crochet' : 'Ubicación — Peluches Crochet';
 ---
 <Layout title={title} categorias={categorias}>

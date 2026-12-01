@@ -2,7 +2,7 @@
 import LoginLayout from '../layouts/LoginLayout.astro';
 import LoginIsland from '../components/islands/LoginIsland.jsx';
 import '../styles/login.css';
-const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
+const lang = Astro.locals.lang ?? 'es';
 ---
 
 <LoginLayout title={lang === 'en' ? 'Log In — Peluches Crochet' : 'Iniciar Sesión — Peluches Crochet'}>

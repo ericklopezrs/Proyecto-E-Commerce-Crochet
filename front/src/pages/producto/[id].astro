@@ -10,7 +10,7 @@ const producto = categorias
   .find((p) => String(p.id) === String(id));
 
 if (!producto) {
-  return Astro.redirect('/');
+  return Astro.redirect(Astro.locals.lang === 'en' ? '/en' : '/');
 }
 ---
 

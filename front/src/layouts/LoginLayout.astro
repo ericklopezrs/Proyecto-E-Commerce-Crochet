@@ -4,7 +4,7 @@ import '../styles/responsive.css';
 import { rutaBase, ruta } from '../i18n/ui.js';
 
 const {title = 'Peluches Crochet'} = Astro.props;
-const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
+const lang = Astro.locals.lang ?? 'es';
 
 // Esta misma página en el otro idioma
 const base = rutaBase(Astro.url.pathname);

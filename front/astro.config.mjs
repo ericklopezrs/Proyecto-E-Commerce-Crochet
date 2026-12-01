@@ -4,15 +4,14 @@ import react from '@astrojs/react';
 import vercel from '@astrojs/vercel';
 import { AstroPWAIntegration as AstroPWA } from '@vite-pwa/astro';
 
-// Colores de la marca: los mismos tokens que están en src/styles/App.css (:root)
-const COLOR_PRIMARIO = '#baa2f3'; // --color-primario (header y footer)
-const COLOR_FONDO = '#f1f5f9';    // --color-fondo (fondo de la tienda)
+
+const COLOR_PRIMARIO = '#baa2f3'; 
+const COLOR_FONDO = '#f1f5f9';   
 
 export default defineConfig({
   site: 'https://proyecto-e-commerce-crochet.vercel.app',
   output: 'server',
 
-  // Multi-idioma: español sin prefijo (/carrito) e inglés con /en (/en/carrito)
   i18n: {
     defaultLocale: 'es',
     locales: ['es', 'en'],

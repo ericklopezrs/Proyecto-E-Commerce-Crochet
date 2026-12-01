@@ -4,7 +4,7 @@ import CartIsland from '../components/islands/CartIsland.jsx';
 import { getCategorias } from '../lib/data';
 
 const categorias = await getCategorias();
-const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
+const lang = Astro.locals.lang ?? 'es';
 const title = lang === 'en' ? 'Your Cart — Peluches Crochet' : 'Tu Carrito — Peluches Crochet';
 ---
 

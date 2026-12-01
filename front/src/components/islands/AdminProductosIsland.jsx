@@ -28,7 +28,7 @@ const MAX_BYTES = 2 * 1024 * 1024;
 const mxn = (n) =>
   '$' + Number(n).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' MXN';
 
-// ====== FORMULARIO (crear y editar) ======
+
 function FormularioProducto({ producto, categorias, onCancelar, onGuardado }) {
   const editando = Boolean(producto);
 

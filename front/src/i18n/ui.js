@@ -1,8 +1,3 @@
-// =========================================================
-// Multi-idioma (i18n): textos de la tienda en español e inglés
-// El idioma lo decide la URL:  /carrito → es   ·   /en/carrito → en
-// (configurado en astro.config.mjs → i18n)
-// =========================================================
 
 export const IDIOMA_DEFAULT = 'es';
 export const IDIOMAS = { es: 'Español', en: 'English' };
@@ -338,8 +333,6 @@ export function tieneTraduccion(path) {
   return RUTAS_TRADUCIDAS.some((r) => (r.endsWith('/') && r !== '/' ? base.startsWith(r) : base === r));
 }
 
-// ---------- Mensajes de Mercado Pago en inglés ----------
-// CheckoutIsland tiene los mensajes en español por código; aquí su versión en inglés.
 const MOTIVOS_EN = {
   'Rechazado por error general': 'Rejected due to a general error',
   'Rechazado por importe insuficiente': 'Rejected due to insufficient funds',

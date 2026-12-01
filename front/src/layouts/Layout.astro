@@ -9,7 +9,7 @@ import '../styles/responsive.css';
 import { rutaBase, ruta, tieneTraduccion } from '../i18n/ui.js';
 
 // Idioma actual según la URL (/en/... = inglés)
-const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
+const lang = Astro.locals.lang ?? 'es';
 
 const {
   title = 'Peluches Crochet',
