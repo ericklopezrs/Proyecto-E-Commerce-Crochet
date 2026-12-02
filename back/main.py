@@ -18,6 +18,7 @@ import logging
 logger = logging.getLogger("uvicorn.error")
 
 from database import engine, get_db
+from mongo import cerrar_mongo, ping_mongo
 from schema import schema
 
 from fastapi import HTTPException
@@ -35,8 +36,10 @@ async def lifespan(app: FastAPI):
     # fail rápido si el .env está mal (antes lo descubrías en el primer request)
     async with engine.connect() as conn:
         await conn.execute(text("SELECT 1"))
+    await ping_mongo()       # no hace nada si MONGODB_URI no está en el .env
     yield
     await engine.dispose()   # antes: await pool.close()
+    await cerrar_mongo()
 
 
 @asynccontextmanager

@@ -53,6 +53,8 @@ El servidor queda disponible en `http://localhost:4000/graphql`, con el GraphQL 
 | `DB_NAME` | Nombre de la base (`ecommerce_p26`) |
 | `DB_PASSWORD` | Contraseña de PostgreSQL |
 | `DB_PORT` | Puerto de PostgreSQL (default `5432`) |
+| `MONGODB_URI` | Connection string de MongoDB (opcional; si está vacío, Mongo no se usa) |
+| `MONGODB_DB` | Nombre de la base en Mongo (default `peluches_crochet`) |
 
 ## Endpoint único
 `POST /graphql` — queries y mutations documentadas en `schema.py`.
@@ -63,8 +65,15 @@ El servidor queda disponible en `http://localhost:4000/graphql`, con el GraphQL 
 |---|---|
 | `main.py` | App de FastAPI, lifespan (conexión a BD) y montaje del router GraphQL |
 | `database.py` | Engine async de SQLAlchemy, sesión y `Base` declarativa |
+| `mongo.py` | Cliente async de MongoDB (`get_mongo()`), ping al arrancar y cierre |
 | `models.py` | Modelos ORM (`CategoriaModel`, `ProductoModel`, `UsuarioModel`, `PedidoModel`, `DetallePedidoModel`) |
 | `schema.py` | Tipos GraphQL (Strawberry), Query y Mutation |
 
 ## Imágenes
 Se sirven de forma estática en `/uploads/<nombre_archivo>`.
+
+## MongoDB
+1. `pip install pymongo`
+2. Pon `MONGODB_URI` en tu `.env` (Atlas o local).
+3. Prueba la conexión: `python probar_mongo.py`
+4. En el código: `from mongo import get_mongo` → `await get_mongo()["coleccion"].insert_one({...})`
