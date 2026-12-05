@@ -1,6 +1,7 @@
 import { LayoutGrid, LogIn, LogOut, Package, Search, ShoppingCart, Wrench } from 'lucide-react';
 import logo from '../assets/logo.png';
 import { useState, useRef } from 'react';
+import { traductor, ruta, nombreDe } from '../i18n/ui.js';
 
 export default function TopBar({
   searchTerm,
@@ -12,8 +13,11 @@ export default function TopBar({
   selectedCategoria,
   onSelectCategoria,
   usuario,
-  onLogout
+  onLogout,
+  lang = 'es',
+  otrosIdiomas = [],
 }) {
+  const tr = traductor(lang);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const inputRef = useRef(null);
 
@@ -47,20 +51,20 @@ export default function TopBar({
 
         {}
         <div className={`search-expand ${isSearchOpen ? 'open' : ''}`}>
-          <button className="search-toggle" onClick={toggleSearch} title="Buscar" aria-label="Buscar productos">
+          <button className="search-toggle" onClick={toggleSearch} title={tr('buscar')} aria-label={tr('buscarProductos')}>
             <Search size="1em" className="icono" />
           </button>
 
           <input
             ref={inputRef}
             type="text"
-            placeholder="Buscar amigurumis, accesorios..."
+            placeholder={tr('placeholderBuscar')}
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
             onKeyDown={handleKeyDown}
             onBlur={() => { if (!searchTerm) setIsSearchOpen(false); }}
             className="search-input"
-            aria-label="Buscar productos"
+            aria-label={tr('buscarProductos')}
           />
         </div>
 
@@ -69,9 +73,9 @@ export default function TopBar({
           {usuario ? (
             <div className="header-user">
               <span className="header-user-name">
-                Hola, {usuario.nombre.split(' ')[0]}
+                {tr('hola')}, {usuario.nombre.split(' ')[0]}
               </span>
-              <a href="/mis-pedidos" className="header-login-btn" title="Mis pedidos" aria-label="Mis pedidos">
+              <a href={ruta(lang, '/mis-pedidos')} className="header-login-btn" title={tr('misPedidos')} aria-label={tr('misPedidos')}>
                 <Package size="1em" className="icono" />
               </a>
                 {usuario.rol === 'ADMIN' && (
@@ -82,23 +86,39 @@ export default function TopBar({
               <button
                 className="header-logout-btn"
                 onClick={onLogout}
-                title="Cerrar sesión"
-                aria-label="Cerrar sesión"
+                title={tr('cerrarSesion')}
+                aria-label={tr('cerrarSesion')}
               >
                 <LogOut size="1em" className="icono" />
               </button>
             </div>
           ) : (
-            <a href="/login" className="header-login-btn">
+            <a href={ruta(lang, '/login')} className="header-login-btn">
               <LogIn size="1em" className="icono" style={{ marginRight: '6px' }} />
-              Iniciar Sesión
+              {tr('iniciarSesion')}
             </a>
           )}
+
+          {/* Selector de idioma: un botón por cada otro idioma disponible */}
+          {otrosIdiomas.map((idioma) => (
+            <a
+              key={idioma.codigo}
+              href={idioma.url}
+              className="header-lang-btn"
+              hrefLang={idioma.codigo}
+              lang={idioma.codigo}
+              title={`${tr('cambiarIdioma')}: ${idioma.nombre}`}
+              aria-label={`${tr('cambiarIdioma')}: ${idioma.nombre}`}
+              data-astro-reload
+            >
+              {idioma.corto}
+            </a>
+          ))}
 
           <button
             className="header-cart-button"
             onClick={onGoCart}
-            aria-label={`Ver carrito (${totalItemsCount} artículos)`}
+            aria-label={tr('verCarritoAria', { n: totalItemsCount })}
           >
             <ShoppingCart size="1em" className="icono" />
             {totalItemsCount > 0 && (
@@ -115,7 +135,7 @@ export default function TopBar({
           onClick={() => onSelectCategoria('TODAS')}
         >
           <LayoutGrid size="1em" className="icono" style={{ marginRight: '6px' }} />
-          Todo
+          {tr('todo')}
         </button>
 
         {categorias.map((cat) => (
@@ -126,7 +146,7 @@ export default function TopBar({
             }`}
             onClick={() => onSelectCategoria(cat.id)}
           >
-            {cat.nombre}
+            {nombreDe(cat, lang)}
           </button>
         ))}
       </nav>

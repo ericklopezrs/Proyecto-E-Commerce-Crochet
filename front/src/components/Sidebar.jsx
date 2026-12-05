@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react';
-export default function Sidebar({ filters, onFilterChange, onResetFilters }) {
+import { traductor } from '../i18n/ui.js';
+export default function Sidebar({ filters, onFilterChange, onResetFilters, lang = 'es' }) {
+  const tr = traductor(lang);
   const ordenes = [
-    { value: 'default',    label: 'Destacados' },
-    { value: 'precio-asc', label: 'Precio: menor a mayor' },
-    { value: 'precio-desc',label: 'Precio: mayor a menor' },
-    { value: 'nombre-asc', label: 'Nombre: A → Z' },
-    { value: 'nombre-desc',label: 'Nombre: Z → A' }
+    { value: 'default',    label: tr('destacados') },
+    { value: 'precio-asc', label: tr('precioAsc') },
+    { value: 'precio-desc',label: tr('precioDesc') },
+    { value: 'nombre-asc', label: tr('nombreAsc') },
+    { value: 'nombre-desc',label: tr('nombreDesc') }
   ];
 
   // En celular los filtros vienen cerrados para que el catálogo se vea primero
@@ -16,7 +18,7 @@ export default function Sidebar({ filters, onFilterChange, onResetFilters }) {
     <aside className={`sidebar ${abierto ? 'abierto' : ''}`}>
       <h2 className="sidebar-title">
         <SlidersHorizontal size="1em" className="icono" style={{ marginRight: '8px' }} />
-        Filtros
+        {tr('filtros')}
       </h2>
 
       {/* Solo se ve en celular (responsive.css) */}
@@ -27,7 +29,7 @@ export default function Sidebar({ filters, onFilterChange, onResetFilters }) {
         onClick={() => setAbierto(!abierto)}
       >
         <SlidersHorizontal size="1em" className="icono" />
-        Filtros y orden
+        {tr('filtrosYOrden')}
         <ChevronDown size="1em" className="icono sidebar-toggle-flecha" />
       </button>
 
@@ -35,7 +37,7 @@ export default function Sidebar({ filters, onFilterChange, onResetFilters }) {
 
       {}
       <div className="filter-group">
-        <h3 className="filter-subtitle">Ordenar por</h3>
+        <h3 className="filter-subtitle">{tr('ordenarPor')}</h3>
 
         {ordenes.map((opt) => (
           <label key={opt.value} className="sort-option">
@@ -52,12 +54,12 @@ export default function Sidebar({ filters, onFilterChange, onResetFilters }) {
 
       {/* PRECIO */}
       <div className="filter-group">
-        <h3 className="filter-subtitle">Precio (MXN)</h3>
+        <h3 className="filter-subtitle">{tr('precioMxn')}</h3>
 
         <div className="price-inputs">
           <input
             type="number"
-            placeholder="Mín"
+            placeholder={tr('min')}
             min="0"
             value={filters.precioMin}
             onChange={(e) => onFilterChange('precioMin', e.target.value)}
@@ -65,7 +67,7 @@ export default function Sidebar({ filters, onFilterChange, onResetFilters }) {
           <span className="price-sep">–</span>
           <input
             type="number"
-            placeholder="Máx"
+            placeholder={tr('max')}
             min="0"
             value={filters.precioMax}
             onChange={(e) => onFilterChange('precioMax', e.target.value)}
@@ -75,7 +77,7 @@ export default function Sidebar({ filters, onFilterChange, onResetFilters }) {
 
       {/* DISPONIBILIDAD */}
       <div className="filter-group">
-        <h3 className="filter-subtitle">Disponibilidad</h3>
+        <h3 className="filter-subtitle">{tr('disponibilidad')}</h3>
 
         <label className="filter-check">
           <input
@@ -83,13 +85,13 @@ export default function Sidebar({ filters, onFilterChange, onResetFilters }) {
             checked={filters.onlyAvailable}
             onChange={(e) => onFilterChange('onlyAvailable', e.target.checked)}
           />
-          Solo productos con stock
+          {tr('soloStock')}
         </label>
       </div>
 
       <button className="filter-reset-btn" onClick={onResetFilters}>
         <RotateCcw size="1em" className="icono" style={{ marginRight: '8px' }} />
-        Limpiar filtros
+        {tr('limpiarFiltros')}
       </button>
       </div>
     </aside>

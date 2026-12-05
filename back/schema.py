@@ -64,6 +64,8 @@ class Producto:
     _orm: strawberry.Private[ProductoModel]
     descripcion: Optional[str] = None
     imagen: Optional[str] = None
+    nombre_en: Optional[str] = None
+    descripcion_en: Optional[str] = None
 
     @classmethod
     def from_orm(cls, obj: ProductoModel) -> "Producto":
@@ -75,6 +77,8 @@ class Producto:
             activo=obj.activo,
             descripcion=obj.descripcion,
             imagen=obj.imagen,
+            nombre_en=obj.nombre_en,
+            descripcion_en=obj.descripcion_en,
             _orm=obj,
         )
         
@@ -88,6 +92,8 @@ class Categoria:
     nombre: str
     _orm: strawberry.Private[CategoriaModel]
     descripcion: Optional[str] = None
+    nombre_en: Optional[str] = None
+    descripcion_en: Optional[str] = None
 
     @classmethod
     def from_orm(cls, obj: CategoriaModel) -> "Categoria":
@@ -95,6 +101,8 @@ class Categoria:
             id=str(obj.id),
             nombre=obj.nombre,
             descripcion=obj.descripcion,
+            nombre_en=obj.nombre_en,
+            descripcion_en=obj.descripcion_en,
             _orm=obj,
         )
 
@@ -189,6 +197,139 @@ class PagoPayload:
 class RefreshPayload:
     access_token: str
     refresh_token: str
+
+
+@strawberry.type
+class DireccionCP:
+    cp: str
+    estado: str
+    municipio: str
+    ciudad: Optional[str]
+    colonias: list[str]
+
+
+@strawberry.type
+class KPIDashboard:
+    ventas_mes: float
+    pedidos_mes: int
+    clientes_total: int
+    peluches_catalogo: int
+    cambio_ventas: Optional[float] = None
+    cambio_pedidos: Optional[float] = None
+
+
+@strawberry.type
+class PuntoSerie:
+    etiqueta: str
+    valor: float
+
+
+@strawberry.type
+class PuntoCategoria:
+    etiqueta: str
+    valor: float
+    color: str
+
+
+@strawberry.type
+class DashboardAdmin:
+    kpis: KPIDashboard
+    ventas_por_mes: list[PuntoSerie]
+    pedidos_por_dia: list[PuntoSerie]
+    ventas_por_categoria: list[PuntoCategoria]
+
+
+@strawberry.type
+class ProductoEvento:
+    id: strawberry.ID
+    nombre: str
+    precio: float
+    stock: int
+    activo: bool
+    descripcion: Optional[str] = None
+    imagen: Optional[str] = None
+    categoria_id: Optional[strawberry.ID] = None
+    nombre_en: Optional[str] = None
+    descripcion_en: Optional[str] = None
+
+
+@strawberry.type
+class UsuarioEvento:
+    id: strawberry.ID
+    nombre: str
+    email: str
+
+
+@strawberry.type
+class ProductoMiniEvento:
+    id: strawberry.ID
+    nombre: str
+    imagen: Optional[str] = None
+
+
+@strawberry.type
+class DetalleEvento:
+    id: strawberry.ID
+    cantidad: int
+    precio_unitario: float
+    producto: Optional[ProductoMiniEvento] = None
+
+
+@strawberry.type
+class PedidoEvento:
+    id: strawberry.ID
+    fecha: str
+    total: float
+    status: str
+    detalles: list[DetalleEvento]
+    fecha_pago: Optional[str] = None
+    direccion_envio: Optional[str] = None
+    usuario: Optional[UsuarioEvento] = None
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "PedidoEvento":
+        u = d.get("usuario")
+        return cls(
+            id=d["id"],
+            fecha=d["fecha"],
+            total=d["total"],
+            status=d["status"],
+            fecha_pago=d.get("fecha_pago"),
+            direccion_envio=d.get("direccion_envio"),
+            usuario=UsuarioEvento(**u) if u else None,
+            detalles=[
+                DetalleEvento(
+                    id=x["id"],
+                    cantidad=x["cantidad"],
+                    precio_unitario=x["precio_unitario"],
+                    producto=ProductoMiniEvento(**x["producto"]) if x["producto"] else None,
+                )
+                for x in d["detalles"]
+            ],
+        )
+
+
+@strawberry.type
+class Subscription:
+    @strawberry.subscription(name="productoCambiado")
+    async def producto_cambiado(self) -> AsyncGenerator[ProductoEvento, None]:
+        async for datos in escuchar():
+            yield ProductoEvento(**datos)
+
+    @strawberry.subscription(name="pedidoCambiado")
+    async def pedido_cambiado(
+        self, info: strawberry.Info
+    ) -> AsyncGenerator[PedidoEvento, None]:
+        uid = _usuario_de_ws(info)
+        if not await _es_admin_activo(uid):
+            raise Exception("Solo administradores")
+
+        async for datos in escuchar("pedidos"):
+            # Si lo degradaron o desactivaron mientras escuchaba, se corta
+            if not await _es_admin_activo(uid):
+                raise Exception("Solo administradores")
+            yield PedidoEvento.from_dict(datos)
+
 
 def _validar_producto(nombre=None, precio=None, stock=None):
     if nombre is not None:
@@ -310,6 +451,8 @@ class Mutation:
         categoria_id: strawberry.ID,
         descripcion: Optional[str] = None,
         imagen: Optional[str] = None,
+        nombre_en: Optional[str] = None,
+        descripcion_en: Optional[str] = None,
     ) -> Producto:
         requerir_admin(info)
         _validar_producto(nombre, precio, stock)
@@ -326,6 +469,8 @@ class Mutation:
             imagen=imagen,
             stock=stock,
             categoria=categoria,
+            nombre_en=(nombre_en or "").strip() or None,
+            descripcion_en=(descripcion_en or "").strip() or None,
         )
         session.add(producto)
         await session.commit()
@@ -339,8 +484,9 @@ class Mutation:
         stock: Optional[int] = None,
         descripcion: Optional[str] = None,
         categoria_id: Optional[strawberry.ID] = None,
-        imagen: Optional[str] = None 
-        
+        imagen: Optional[str] = None,
+        nombre_en: Optional[str] = None,
+        descripcion_en: Optional[str] = None,
     ) -> Producto:
 
         requerir_admin(info)
@@ -361,6 +507,11 @@ class Mutation:
             producto.descripcion = descripcion
         if imagen is not None:
             producto.imagen = imagen
+        # "" borra la traducción (vuelve a mostrarse el español)
+        if nombre_en is not None:
+            producto.nombre_en = nombre_en.strip() or None
+        if descripcion_en is not None:
+            producto.descripcion_en = descripcion_en.strip() or None
         if categoria_id is not None:
             categoria = await session.get(CategoriaModel, int(categoria_id))
             if categoria is None:

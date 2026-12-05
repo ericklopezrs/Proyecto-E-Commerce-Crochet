@@ -3,13 +3,27 @@ import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import vercel from '@astrojs/vercel';
 import { AstroPWAIntegration as AstroPWA } from '@vite-pwa/astro';
+import idiomasConfig from './src/i18n/idiomas.json' with { type: 'json' };
 
 // Colores de la marca: los mismos tokens que están en src/styles/App.css (:root)
 const COLOR_PRIMARIO = '#baa2f3'; // --color-primario (header y footer)
 const COLOR_FONDO = '#f1f5f9';    // --color-fondo (fondo de la tienda)
 
 export default defineConfig({
+  site: 'https://proyecto-e-commerce-crochet.vercel.app',
   output: 'server',
+
+  // Multi-idioma: los idiomas salen de src/i18n/idiomas.json
+  // (hoy: defaultLocale 'es', locales ['es', 'en']).
+  // El idioma por defecto va sin prefijo (/carrito) y los demás con el suyo (/en/carrito).
+  i18n: {
+    defaultLocale: idiomasConfig.porDefecto,
+    locales: Object.keys(idiomasConfig.idiomas),
+    routing: {
+      prefixDefaultLocale: false,
+    },
+  },
+
   integrations: [
     react(),
     AstroPWA({

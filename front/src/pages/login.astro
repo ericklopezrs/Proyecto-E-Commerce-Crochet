@@ -2,8 +2,10 @@
 import LoginLayout from '../layouts/LoginLayout.astro';
 import LoginIsland from '../components/islands/LoginIsland.jsx';
 import '../styles/login.css';
+import { t, IDIOMA_DEFAULT } from '../i18n/ui.js';
+const lang = Astro.locals.lang ?? IDIOMA_DEFAULT;
 ---
 
-<LoginLayout title="Iniciar Sesión — Peluches Crochet">
-  <LoginIsland client:load />
+<LoginLayout title={t(lang, 'tituloLogin')}>
+  <LoginIsland client:load lang={lang} />
 </LoginLayout>

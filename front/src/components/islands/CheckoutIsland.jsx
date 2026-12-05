@@ -7,6 +7,9 @@ import {
   pagarPedido,
   obtenerMiPedido,
 } from '../../services/pedidos.js';
+import { buscarPorCP } from '../../services/direccion.js';
+import PrecioUSD from '../PrecioUSD.jsx';
+import { traductor, ruta, nombreDe, motivoPago, formatoDe } from '../../i18n/ui.js';
 import '../../styles/pedidos.css';
 
 const PUBLIC_KEY = import.meta.env.PUBLIC_MP_PUBLIC_KEY;
@@ -23,19 +26,9 @@ function cargarSdkMP() {
   });
 }
 
-// Mensajes amigables para los status_detail más comunes de rechazo.
-const MOTIVOS = {
-  rejected_by_issuer: 'Tu banco rechazó el pago. Prueba con otra tarjeta.',
-  failed: 'El pago no pasó. Prueba con otra tarjeta.',
-  cc_rejected_insufficient_amount: 'La tarjeta no tiene fondos suficientes.',
-  cc_rejected_bad_filled_security_code: 'El código de seguridad es incorrecto.',
-  cc_rejected_bad_filled_date: 'La fecha de vencimiento es incorrecta.',
-  cc_rejected_bad_filled_other: 'Revisa los datos de la tarjeta.',
-  cc_rejected_call_for_authorize: 'Tu banco necesita autorizar el pago; llámales y vuelve a intentar.',
-  cc_rejected_card_disabled: 'La tarjeta está deshabilitada.',
-  cc_rejected_duplicated_payment: 'Ya hiciste un pago igual hace poco.',
-  cc_rejected_max_attempts: 'Superaste el máximo de intentos.',
-};
+
+// Los mensajes de Mercado Pago por status_detail están en
+// i18n/textos/<idioma>.json → "motivosPago"
 
 const mxn = (n) =>
   '$' + Number(n).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' MXN';
@@ -75,7 +68,9 @@ function Vacio({ icono, texto, href, boton }) {
   );
 }
 
-export default function CheckoutIsland() {
+export default function CheckoutIsland({ lang = 'es' }) {
+  const tr = traductor(lang);
+  const r = (path) => ruta(lang, path);
   const { cart, clearCart, getTotal } = useCartStore();
   const { access_token, usuario } = useAuthStore();
   const [saving, setSaving] = useState(false);
@@ -105,7 +100,7 @@ export default function CheckoutIsland() {
     setCargandoPedido(true);
     obtenerMiPedido(pedidoParam)
       .then((p) => {
-        if (!p) throw new Error('No encontramos ese pedido.');
+        if (!p) throw new Error(tr('noEncontramosPedido'));
         setPedidoExistente(p);
       })
       .catch((err) => setErrorCarga(err.message))
@@ -117,30 +112,99 @@ export default function CheckoutIsland() {
   const lineas = usandoPedido
     ? (pedidoExistente?.detalles ?? []).map((d) => ({
         id: d.id,
-        nombre: d.producto?.nombre ?? 'Producto',
+        nombre: d.producto ? nombreDe(d.producto, lang) : tr('producto'),
         imagen: d.producto?.imagen,
         cantidad: d.cantidad,
         subtotal: d.cantidad * d.precio_unitario,
       }))
     : cart.map((i) => ({
         id: i.producto.id,
-        nombre: i.producto.nombre,
+        nombre: nombreDe(i.producto, lang),
         imagen: i.producto.imagen,
         cantidad: i.cantidad,
         subtotal: i.producto.precio * i.cantidad,
       }));
 
-      const { registrarPedido: pedido } = await registrarPedido({
-        usuarioId: usuario.id,
-        total: parseFloat(getTotal()),
-        items,
+  const puedePagar =
+    Boolean(access_token) &&
+    !resultado &&
+    total > 0 &&
+    (usandoPedido ? pedidoExistente?.status === 'PENDIENTE' : cart.length > 0);
+
+  // ---------- lo que pasa al darle "Pagar" en el Brick ----------
+  submitRef.current = async (formData) => {
+    setErrorPedido('');
+
+    // Un pedido nuevo necesita dirección antes de cobrar
+    if (!usandoPedido && !pedidoIdRef.current && !direccionLista) {
+      const msg = tr('completaDireccionAntes');
+      setErrorPedido(msg);
+      throw new Error(msg); // el Brick vuelve a habilitar el botón
+    }
+
+    try {
+      let pedidoId = usandoPedido ? pedidoExistente.id : pedidoIdRef.current;
+
+      // 1) Crear el pedido (aparta stock) solo la primera vez
+      if (!pedidoId) {
+        const items = cart.map((item) => ({
+          producto_id: String(item.producto.id),
+          cantidad: parseInt(item.cantidad, 10),
+          precio_unitario: parseFloat(item.producto.precio),
+        }));
+        const { registrarPedido: pedido } = await registrarPedido({
+          usuarioId: usuario.id,
+          total: parseFloat(getTotal()),
+          items,
+          direccion: `${dir.calle.trim()}, ${dir.colonia}, CP ${dir.cp}, ${zona.municipio}, ${zona.estado}`,
+        });
+        pedidoId = pedido.id;
+        pedidoIdRef.current = pedidoId;
+      }
+
+      // 2) Cobrar con el token que generó el Brick
+      const pago = await pagarPedido({
+        pedidoId,
+        token: formData.token,
+        paymentMethodId: formData.payment_method_id,
+        paymentType: formData.paymentTypeId,
+        installments: formData.installments,
+        email: formData.payer?.email,
+        identificationType: formData.payer?.identification?.type,
+        identificationNumber: formData.payer?.identification?.number,
       });
 
-      const { checkout_url } = await iniciarPago(pedido.id);
-      window.location.href = checkout_url;
+      console.log('Resultado Mercado Pago:', pago.mp_status, pago.mp_status_detail);
+
+      if (pago.pedido_status === 'PAGADO') {
+        if (!usandoPedido) clearCart();
+        setResultado({ estado: 'PAGADO', total });
+      } else if (pago.pedido_status === 'PENDIENTE') {
+        setResultado({
+          estado: 'PENDIENTE',
+          total,
+          pedidoId,
+          motivo: motivoPago(lang, pago.mp_status_detail, ''),
+        });
+      } else {
+        // RECHAZADO / CANCELADO: ese pedido ya murió (el stock se regresó)
+        pedidoIdRef.current = null;
+        setResultado({
+          estado: pago.pedido_status,
+          total,
+          motivo: motivoPago(lang, pago.mp_status_detail, tr('rechazadoGeneral')),
+        });
+      }
     } catch (err) {
-      alert('Error al iniciar el pago: ' + err.message);
-      setSaving(false);
+      // Error "reintentable": el pedido sigue pendiente, el Brick se queda abierto.
+      // Nunca mostramos el JSON crudo de Mercado Pago al cliente.
+      const msg = String(err?.message ?? '');
+      setErrorPedido(
+        msg.length > 160 || msg.includes('{')
+          ? tr('errorPagoGenerico')
+          : msg
+      );
+      throw err; // le avisa al Brick que vuelva a habilitar el botón
     }
   };
 
@@ -162,8 +226,31 @@ export default function CheckoutIsland() {
         await cargarSdkMP();
         if (cancelado) return;
 
-          <div className="cart-box">
-            <h4 style={{ margin: '0 0 16px 0', color: '#64748b' }}>Resumen del Pedido</h4>
+        const mp = new window.MercadoPago(PUBLIC_KEY, { locale: formatoDe(lang) });
+        controller = await mp.bricks().create('cardPayment', BRICK_ID, {
+          initialization: { amount: total },
+          customization: {
+            paymentMethods: { maxInstallments: 1 },
+          },
+          callbacks: {
+            onReady: () => setBrickListo(true),
+            onSubmit: (formData) => submitRef.current(formData),
+            onError: (error) => {
+              console.error('Brick error', error);
+            },
+          },
+        });
+        if (cancelado) {
+          controller.unmount();
+          controller = null;
+          return;
+        }
+        montadoRef.current = true;
+      } catch (err) {
+        console.error(err);
+        setErrorPedido(tr('errorCargarFormulario') + err.message);
+      }
+    })();
 
     return () => {
       cancelado = true;
@@ -177,10 +264,17 @@ export default function CheckoutIsland() {
 
             <hr style={{ border: 'none', borderTop: '1px solid #cbd5e1', margin: '16px 0' }} />
 
-            <div className="cart-total-row" style={{ paddingTop: '0' }}>
-              <span>Total a Pagar:</span>
-              <span style={{ fontSize: '22px' }}>${getTotal()} MXN</span>
-            </div>
+  // ================= Vistas =================
+  if (!access_token) {
+    return (
+      <Vacio
+        icono={<Lock size={34} color="#7c5cd6" style={{ display: 'block', margin: '0 auto 12px' }} />}
+        texto={tr('necesitasSesionPedido')}
+        href={r('/login')}
+        boton={tr('iniciarSesionBtn')}
+      />
+    );
+  }
 
   if (resultado) {
     const ok = resultado.estado === 'PAGADO';
@@ -194,33 +288,30 @@ export default function CheckoutIsland() {
           </div>
           {ok && (
             <>
-              <h3>¡Pago aprobado!</h3>
-              <p>Recibimos tu pago de <strong>{mxn(resultado.total)}</strong>. ¡Gracias por tu compra! 🧶</p>
+              <h3>{tr('pagoAprobado')}</h3>
+              <p>{tr('recibimosPago')} <strong>{mxn(resultado.total)}</strong>. {tr('graciasCompra')}</p>
             </>
           )}
           {pendiente && (
             <>
-              <h3>Tu pago está en proceso</h3>
-              <p>Mercado Pago aún lo está validando. Esta pantalla se actualiza sola; también lo ves en “Mis pedidos”.</p>
+              <h3>{resultado.motivo || tr('pendientePago')}</h3>
+              <p>{tr('seActualizaSola')}</p>
             </>
           )}
           {!ok && !pendiente && (
             <>
-              <h3>No se pudo completar el pago</h3>
-              <p>
-                {resultado.estado === 'RECHAZADO' ? 'Tu pago fue rechazado.' : 'El pago se canceló.'}{' '}
-                {resultado.motivo} Tu carrito sigue intacto, puedes intentarlo de nuevo.
-              </p>
+              <h3>{resultado.motivo || tr('rechazadoGeneral')}</h3>
+              <p>{tr('carritoIntacto')}</p>
             </>
           )}
           <div className="pc-actions">
             {!ok && !pendiente ? (
-              <a href="/carrito" className="pc-btn pc-btn-morado">Volver al carrito</a>
+              <a href={r('/carrito')} className="pc-btn pc-btn-morado">{tr('volverCarrito')}</a>
             ) : (
               <>
-                <a href="/mis-pedidos" className="pc-btn pc-btn-ghost">Mis pedidos</a>
-                <a href="/" className="pc-btn pc-btn-morado">
-                  <ShoppingBag size={16} /> Seguir comprando
+                <a href={r('/mis-pedidos')} className="pc-btn pc-btn-ghost">{tr('misPedidos')}</a>
+                <a href={r('/')} className="pc-btn pc-btn-morado">
+                  <ShoppingBag size={16} /> {tr('seguirComprando')}
                 </a>
               </>
             )}
@@ -231,15 +322,15 @@ export default function CheckoutIsland() {
   }
 
   if (usandoPedido && (cargandoPedido || (!pedidoExistente && !errorCarga))) {
-    return <Aviso><div className="pc-card pc-empty">Cargando tu pedido...</div></Aviso>;
+    return <Aviso><div className="pc-card pc-empty">{tr('cargandoPedido')}</div></Aviso>;
   }
   if (usandoPedido && (errorCarga || pedidoExistente.status !== 'PENDIENTE')) {
     return (
       <Vacio
         icono={<Info size="1em" className="icono" />}
-        texto={errorCarga || 'Este pedido ya no está pendiente de pago.'}
-        href="/mis-pedidos"
-        boton="Ir a mis pedidos"
+        texto={errorCarga || tr('pedidoNoPendiente')}
+        href={r('/mis-pedidos')}
+        boton={tr('irMisPedidos')}
       />
     );
   }
@@ -248,29 +339,29 @@ export default function CheckoutIsland() {
     return (
       <Vacio
         icono={<ShoppingCart size="1em" className="icono" />}
-        texto="Tu carrito está vacío."
-        href="/"
-        boton="Ver productos"
+        texto={tr('carritoVacio')}
+        href={r('/')}
+        boton={tr('verProductos')}
       />
     );
   }
 
   return (
     <Aviso>
-      <a href={usandoPedido ? '/mis-pedidos' : '/carrito'} className="pc-back">
+      <a href={r(usandoPedido ? '/mis-pedidos' : '/carrito')} className="pc-back">
         <ArrowLeft size="1em" className="icono" />
-        {usandoPedido ? 'Volver a mis pedidos' : 'Volver al carrito'}
+        {usandoPedido ? tr('volverMisPedidos') : tr('volverCarrito')}
       </a>
 
       <h3 className="pc-title">
         <ClipboardCheck size="1em" className="icono" />
-        Confirmar y pagar
+        {tr('confirmarPagar')}
       </h3>
 
       <section className="pc-card">
         <h4 className="pc-card-title">
           <ShoppingBag size="1em" className="icono" />
-          Resumen del pedido{usandoPedido ? ` #${pedidoExistente.id}` : ''}
+          {tr('resumenPedido')}{usandoPedido ? ` #${pedidoExistente.id}` : ''}
         </h4>
 
         {lineas.map((l) => (
@@ -286,14 +377,14 @@ export default function CheckoutIsland() {
             />
             <div className="pc-item-info">
               <span className="pc-item-name">{l.nombre}</span>
-              <span className="pc-item-sub">Cantidad: {l.cantidad}</span>
+              <span className="pc-item-sub">{tr('cantidad')} {l.cantidad}</span>
             </div>
             <span className="pc-item-price">{mxn(l.subtotal)}</span>
           </div>
         ))}
 
         <div className="pc-total">
-          <span>Total a pagar</span>
+          <span>{tr('totalPagar')}</span>
           <strong>{mxn(total)}</strong>
         </div>
         <div style={{ textAlign: 'right', color: '#64748b', fontSize: '14px' }}>
@@ -305,13 +396,13 @@ export default function CheckoutIsland() {
         <section className="pc-card">
           <h4 className="pc-card-title">
             <Truck size="1em" className="icono" />
-            Dirección de envío
+            {tr('direccionEnvio')}
           </h4>
           <div style={{ display: 'grid', gap: '10px' }}>
             <input
               style={campo}
               inputMode="numeric"
-              placeholder="Código postal (5 dígitos)"
+              placeholder={tr('placeholderCP')}
               value={dir.cp}
               onChange={(e) => handleCP(e.target.value)}
             />
@@ -332,7 +423,7 @@ export default function CheckoutIsland() {
             )}
             <input
               style={campo}
-              placeholder="Calle y número"
+              placeholder={tr('placeholderCalle')}
               value={dir.calle}
               onChange={(e) => setDir({ ...dir, calle: e.target.value })}
             />
@@ -343,7 +434,7 @@ export default function CheckoutIsland() {
       <section className="pc-card">
         <h4 className="pc-card-title">
           <CreditCard size="1em" className="icono" />
-          Datos de tu tarjeta
+          {tr('datosTarjeta')}
         </h4>
 
         {errorPedido && (
@@ -355,15 +446,15 @@ export default function CheckoutIsland() {
 
         {!usandoPedido && !direccionLista && (
           <p className="pc-muted" style={{ marginTop: 0 }}>
-            Completa tu dirección de envío para poder pagar.
+            {tr('completaDireccion')}
           </p>
         )}
 
-        {!brickListo && <p className="pc-muted">Cargando formulario de pago...</p>}
+        {!brickListo && <p className="pc-muted">{tr('cargandoFormulario')}</p>}
         <div id={BRICK_ID}></div>
         <p className="pc-muted" style={{ marginTop: '12px', textAlign: 'center' }}>
           <Lock size="1em" className="icono" style={{ marginRight: '6px' }} />
-          Pago seguro procesado por Mercado Pago
+          {tr('pagoSeguro')}
         </p>
       </section>
     </Aviso>

@@ -15,8 +15,8 @@ export async function getCategorias() {
   const data = await fetchGraphQL(`
     query {
       categorias {
-        id nombre descripcion
-        productos { id nombre precio imagen descripcion stock }
+        id nombre descripcion nombre_en descripcion_en
+        productos { id nombre precio imagen descripcion stock nombre_en descripcion_en }
       }
     }
   `);

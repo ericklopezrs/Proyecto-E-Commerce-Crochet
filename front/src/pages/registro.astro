@@ -2,8 +2,10 @@
 import LoginLayout from '../layouts/LoginLayout.astro';
 import RegistroIsland from '../components/islands/RegistroIsland.jsx';
 import '../styles/login.css';
+import { t, IDIOMA_DEFAULT } from '../i18n/ui.js';
+const lang = Astro.locals.lang ?? IDIOMA_DEFAULT;
 ---
 
-<LoginLayout title="Crear Cuenta — Peluches Crochet">
-  <RegistroIsland client:load />
+<LoginLayout title={t(lang, 'tituloRegistro')}>
+  <RegistroIsland client:load lang={lang} />
 </LoginLayout>  

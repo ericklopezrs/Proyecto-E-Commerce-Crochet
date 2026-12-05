@@ -38,7 +38,6 @@ const VENTAS_POR_CATEGORIA = [
     { etiqueta: 'Bebé', valor: 10, color: '#fcd34d' },
 ];
 
-// ====== GRÁFICA 1: BARRAS ======
 function GraficaBarras({ datos }) {
   const ancho = 320;
   const alto = 180;
@@ -68,7 +67,6 @@ function GraficaBarras({ datos }) {
   );
 }
 
-// ====== GRÁFICA 2: LÍNEA CON ÁREA ======
 function GraficaLinea({ datos }) {
   const ancho = 320;
   const alto = 180;
@@ -105,9 +103,6 @@ function GraficaLinea({ datos }) {
   );
 }
 
-// ====== GRÁFICA 3: DONA ======
-// Truco: un círculo de radio 15.9155 mide casi exactamente 100 de perímetro,
-// así que "valor" se puede usar directo como porcentaje en strokeDasharray.
 function GraficaDona({ datos }) {
   let acumulado = 0;
 

@@ -6,23 +6,38 @@ import Footer from '../components/Footer.jsx';
 import PwaHead from '../components/PwaHead.astro';
 import '../styles/App.css';
 import '../styles/responsive.css';
+import { t, alternativas, IDIOMA_DEFAULT } from '../i18n/ui.js';
+
+// Idioma de la petición (lo pone src/middleware.js según la URL)
+const lang = Astro.locals.lang ?? IDIOMA_DEFAULT;
 
 const {
   title = 'Peluches Crochet',
-  description = 'Tienda en línea de peluches y amigurumis tejidos a mano en crochet. Compra personajes, animales y regalos únicos con envío a todo México.',
+  description = t(lang, 'descripcionSitio'),
   categorias = [],
 } = Astro.props;
+
+// Esta misma página en cada idioma (para hreflang y el selector)
+const versiones = alternativas(Astro.url.pathname);
+const sitio = Astro.site ?? Astro.url.origin;
+const urlDefault = versiones.find((v) => v.codigo === IDIOMA_DEFAULT)?.url;
+const otrosIdiomas = versiones.filter((v) => v.codigo !== lang);
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="icon" href="/iconocrochet.ico" />
     <PwaHead />
+
+    {versiones.map((v) => (
+      <link rel="alternate" hreflang={v.codigo} href={new URL(v.url, sitio).href} />
+    ))}
+    {urlDefault && <link rel="alternate" hreflang="x-default" href={new URL(urlDefault, sitio).href} />}
 
     <link rel="preconnect" href="https://images.unsplash.com" />
     <link rel="preconnect" href="https://proyecto-e-commerce-crochet.onrender.com" />
@@ -31,10 +46,10 @@ const {
   </head>
   <body>
     <div class="app-wrapper">
-      <TopBarIsland client:load categorias={categorias} />
-      <FloatingCartIsland client:idle />
+      <TopBarIsland client:load categorias={categorias} lang={lang} otrosIdiomas={otrosIdiomas} />
+      <FloatingCartIsland client:idle lang={lang} />
       <slot />
-      <Footer />
+      <Footer lang={lang} />
     </div>
   </body>
   <script>

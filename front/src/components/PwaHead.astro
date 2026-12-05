@@ -9,6 +9,7 @@ import { pwaInfo } from 'virtual:pwa-info';
 
 <script>
   import { registerSW } from 'virtual:pwa-register';
+  import { t } from '../i18n/ui.js';
   registerSW({ immediate: true });
 
   // Aviso de conexión (se vuelve a pintar tras cada navegación de ClientRouter)
@@ -22,7 +23,7 @@ import { pwaInfo } from 'virtual:pwa-info';
     aviso = document.createElement('div');
     aviso.id = 'aviso-offline';
     aviso.setAttribute('role', 'status');
-    aviso.textContent = 'Sin conexión — mostrando lo que ya habías visitado.';
+    aviso.textContent = t(document.documentElement.lang, 'avisoSinConexion');
     Object.assign(aviso.style, {
       position: 'fixed', left: '0', right: '0', bottom: '0', zIndex: '9999',
       padding: '10px 16px', textAlign: 'center', fontSize: '14px', fontWeight: '600',

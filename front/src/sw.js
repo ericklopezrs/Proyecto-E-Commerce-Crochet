@@ -19,8 +19,27 @@ const RECURSOS = 'recursos-v1'; // imágenes y demás assets vistos en runtime
 const ACTUALES = [PRECACHE, PAGINAS, DATOS, RECURSOS];
 const MAX_RECURSOS = 200;
 
+// Idiomas de la tienda (los mismos que src/i18n/idiomas.json).
+// El primero es el idioma por defecto (sin prefijo en la URL).
+const IDIOMAS = ['es', 'en'];
+const IDIOMA_DEFAULT = IDIOMAS[0];
+const OTROS = IDIOMAS.slice(1);
+
+const prefijo = (lang) => (lang === IDIOMA_DEFAULT || !IDIOMAS.includes(lang) ? '' : `/${lang}`);
+const idiomaDeRuta = (pathname) => {
+  const primero = pathname.split('/')[1];
+  return OTROS.includes(primero) ? primero : IDIOMA_DEFAULT;
+};
+
+// Página "sin conexión": offline.html para el idioma por defecto, offline-<idioma>.html para los demás
 const OFFLINE_URL = new URL('offline.html', self.registration.scope).href;
-const PRIVADAS = /^\/(admin|checkout|login|registro|mis-pedidos|api)(\/|$)/;
+const offlineDe = (lang) =>
+  lang === IDIOMA_DEFAULT ? OFFLINE_URL : new URL(`offline-${lang}.html`, self.registration.scope).href;
+
+// Páginas que nunca se guardan (en cualquier idioma: /checkout, /en/checkout...)
+const PRIVADAS = new RegExp(`^\\/(?:(?:${OTROS.join('|')})\\/)?(admin|checkout|login|registro|mis-pedidos|api)(\\/|$)`);
+// Inicio en cada idioma: se guardan al instalar ("/", "/en"...)
+const INICIOS = IDIOMAS.map((l) => prefijo(l) || '/');
 const DEV = /^\/(@|src\/|node_modules\/|__)/; // no interceptar el servidor de Vite
 
 // ───────────────────────── INSTALL: precache del shell ─────────────────────────
@@ -37,16 +56,19 @@ self.addEventListener('install', (event) => {
       for (const e of MANIFEST) {
         urls.add(new URL(typeof e === 'string' ? e : e.url, self.registration.scope).href);
       }
+      OTROS.forEach((l) => urls.add(offlineDe(l))); // páginas offline de los otros idiomas (opcionales)
       urls.delete(OFFLINE_URL);
       await Promise.allSettled([...urls].map((u) => cache.add(new Request(u, { cache: 'reload' }))));
 
-      // El HTML es SSR (no existe como archivo): se guarda el inicio, sin que falle la instalación
-      try {
-        const r = await fetch('/', { cache: 'reload' });
-        if (puedeGuardar(r)) await (await caches.open(PAGINAS)).put(claveHtml('/'), r);
-      } catch {
-        /* sin red durante la instalación: se guardará al visitarlo */
-      }
+      // El HTML es SSR (no existe como archivo): se guarda el inicio en los dos idiomas,
+      // sin que falle la instalación
+      const paginas = await caches.open(PAGINAS);
+      await Promise.allSettled(
+        INICIOS.map(async (ruta) => {
+          const r = await fetch(ruta, { cache: 'reload' });
+          if (puedeGuardar(r)) await paginas.put(claveHtml(ruta), r);
+        })
+      );
 
       await self.skipWaiting(); // la versión nueva no espera a que se cierren las pestañas
     })()
@@ -71,11 +93,12 @@ self.addEventListener('message', (event) => {
   // La página manda las imágenes que muestra (incluidas las lazy) para tenerlas offline
   if (data?.type === 'CACHEAR_URLS') event.waitUntil(cachearUrls(data.urls || []));
   // El catálogo manda los IDs de todos sus productos: se guardan sus fichas completas
-  if (data?.type === 'CACHEAR_PRODUCTOS') event.waitUntil(cachearProductos(data.ids || []));
+  if (data?.type === 'CACHEAR_PRODUCTOS') event.waitUntil(cachearProductos(data.ids || [], data.lang));
 });
 
-// Descarga /producto/:id de cada producto (precio, descripción, stock, imagen) en segundo plano
-async function cachearProductos(ids) {
+// Descarga /producto/:id (o /<idioma>/producto/:id) de cada producto en segundo plano
+async function cachearProductos(ids, lang = IDIOMA_DEFAULT) {
+  const pre = prefijo(lang);
   const paginas = await caches.open(PAGINAS);
   const imagenes = new Set();
   const cola = [...new Set(ids.map(String))].filter((id) => /^[\w-]+$/.test(id));
@@ -84,7 +107,7 @@ async function cachearProductos(ids) {
   const trabajar = async () => {
     while (cola.length) {
       const id = cola.shift();
-      const ruta = new URL(`/producto/${id}`, self.location.origin).href;
+      const ruta = new URL(`${pre}/producto/${id}`, self.location.origin).href;
       try {
         const previa = await paginas.match(ruta);
         const fecha = previa ? Date.parse(previa.headers.get('date') || '') : NaN;
@@ -146,7 +169,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       PRIVADAS.test(url.pathname) ? soloRed(request) : networkFirst(request, PAGINAS, {
         key: claveHtml(request.url),
-        fallback: paginaOffline,
+        fallback: () => paginaOffline(url.pathname),
       })
     );
     return;
@@ -219,7 +242,7 @@ async function soloRed(request) {
   try {
     return await fetch(request);
   } catch {
-    return paginaOffline();
+    return paginaOffline(new URL(request.url).pathname);
   }
 }
 
@@ -255,8 +278,11 @@ async function graphql(request) {
 }
 
 // ───────────────────────── Respuestas de respaldo ─────────────────────────
-async function paginaOffline() {
+// Página "sin conexión" en el idioma de la ruta que se pidió
+async function paginaOffline(pathname = '/') {
+  const lang = idiomaDeRuta(pathname);
   return (
+    (lang !== IDIOMA_DEFAULT && (await caches.match(offlineDe(lang)))) ||
     (await caches.match(OFFLINE_URL)) ||
     new Response('Sin conexión', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
   );

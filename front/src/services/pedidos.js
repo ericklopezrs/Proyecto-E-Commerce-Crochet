@@ -44,6 +44,17 @@ export async function obtenerMiPedido(id) {
         id
         total
         status
+        detalles {
+          id
+          cantidad
+          precio_unitario
+          producto {
+            id
+            nombre
+            nombre_en
+            imagen
+          }
+        }
       }
     }
     `,
@@ -67,6 +78,7 @@ export async function obtenerMisPedidos() {
           producto {
             id
             nombre
+            nombre_en
             imagen
           }
         }
