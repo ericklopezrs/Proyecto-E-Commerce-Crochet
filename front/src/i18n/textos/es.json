@@ -182,5 +182,9 @@
     "in_review": "Pendiente de pago",
     "contingency": "Pendiente de pago",
     "pending_contingency": "Pendiente de pago"
-  }
+  },
+  "facturaPdf": "Factura PDF",
+  "facturaXml": "Factura XML",
+  "descargando": "Descargando...",
+  "errorFactura": "No se pudo descargar la factura"
 }

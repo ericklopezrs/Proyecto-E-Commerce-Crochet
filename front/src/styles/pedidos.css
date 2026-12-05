@@ -152,6 +152,7 @@ a.pc-item-name:hover { color: var(--pc-morado-oscuro); }
   border: 1px solid var(--pc-borde);
 }
 .pc-btn-ghost:hover { background: #f8fafc; }
+.pc-btn:disabled { opacity: 0.6; cursor: wait; transform: none; }
 
 /* ---------- Pantalla de resultado ---------- */
 .pc-result { text-align: center; padding: 32px 24px; }
@@ -230,6 +231,8 @@ a.pc-item-name:hover { color: var(--pc-morado-oscuro); }
 }
 .pc-order-actions {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: flex-end;
   padding-top: 12px;
   margin-top: 4px;

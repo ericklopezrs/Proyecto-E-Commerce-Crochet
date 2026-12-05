@@ -1,7 +1,9 @@
-import { ArrowLeft, CreditCard, Lock, Package, PackageOpen, Clock, CircleCheck, CircleX, Ban, Info, ChevronUp, ChevronDown } from 'lucide-react';
+import { ArrowLeft, CreditCard, Lock, Package, PackageOpen, Clock, CircleCheck, CircleX, Ban, Info, ChevronUp, ChevronDown, FileText, FileCode } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '../../store/useAuthStore.js';
 import { obtenerMisPedidos } from '../../services/pedidos.js';
+import { descargarFactura } from '../../services/facturas.js';
+import { showToast } from '../../utils/toast.js';
 import '../../styles/pedidos.css';
 import { traductor, ruta, nombreDe, formatoDe } from '../../i18n/ui.js';
 
@@ -42,6 +44,18 @@ export default function MisPedidosIsland({ lang = 'es' }) {
   const [pedidos, setPedidos] = useState(null);
   const [error, setError] = useState('');
   const [abierto, setAbierto] = useState(null);
+  const [descargando, setDescargando] = useState(null); // "15-pdf" mientras se baja
+
+  const bajarFactura = async (pedidoId, formato) => {
+    setDescargando(`${pedidoId}-${formato}`);
+    try {
+      await descargarFactura(pedidoId, formato);
+    } catch (err) {
+      showToast(err.message || tr('errorFactura'), 'error');
+    } finally {
+      setDescargando(null);
+    }
+  };
 
   useEffect(() => {
     if (!access_token) return;
@@ -149,6 +163,29 @@ export default function MisPedidosIsland({ lang = 'es' }) {
                       <span className="pc-item-price">{mxn(d.cantidad * d.precio_unitario)}</span>
                     </div>
                   ))}
+
+                  {pedido.status === 'PAGADO' && (
+                    <div className="pc-order-actions">
+                      <button
+                        type="button"
+                        className="pc-btn pc-btn-morado"
+                        disabled={descargando !== null}
+                        onClick={() => bajarFactura(pedido.id, 'pdf')}
+                      >
+                        <FileText size="1em" className="icono" />
+                        {descargando === `${pedido.id}-pdf` ? tr('descargando') : tr('facturaPdf')}
+                      </button>
+                      <button
+                        type="button"
+                        className="pc-btn pc-btn-ghost"
+                        disabled={descargando !== null}
+                        onClick={() => bajarFactura(pedido.id, 'xml')}
+                      >
+                        <FileCode size="1em" className="icono" />
+                        {descargando === `${pedido.id}-xml` ? tr('descargando') : tr('facturaXml')}
+                      </button>
+                    </div>
+                  )}
 
                   {pedido.status === 'PENDIENTE' && (
                     <div className="pc-order-actions">

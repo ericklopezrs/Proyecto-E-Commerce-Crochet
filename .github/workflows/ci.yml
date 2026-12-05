@@ -1,0 +1,83 @@
+# CI — Integración continua de Peluches Crochet
+#
+# Corre en cada push y en cada pull request:
+#   back  → instala dependencias, busca errores de Python (ruff) y corre las pruebas (pytest)
+#   front → instala dependencias, revisa que es.json y en.json tengan las mismas claves y compila Astro
+#
+# El CD ya lo hacen Render (back) y Vercel (front) al detectar el push.
+# Para que solo desplieguen si este CI pasa:
+#   Render → Settings → Auto-Deploy → "After CI Checks Pass"
+#   Vercel → Settings → Deployment Checks → agregar los checks "back" y "front"
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:     # botón "Run workflow" en la pestaña Actions
+
+# Si llega otro push a la misma rama, se cancela la corrida anterior
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  back:
+    name: back
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: back
+    env:
+      # Valores de mentira: las pruebas no se conectan a Postgres ni a Mercado Pago
+      SECRET_KEY: clave-solo-para-ci
+      DB_USER: ci
+      DB_PASSWORD: ci
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_NAME: ci
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            back/requirements.txt
+            back/requirements-dev.txt
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Buscar errores (sintaxis y nombres no definidos)
+        run: ruff check --select E9,F63,F7,F82 --exclude uploads .
+
+      - name: Pruebas
+        run: pytest -v
+
+  front:
+    name: front
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: front
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Revisar traducciones
+        run: node scripts/revisar-traducciones.mjs
+
+      - name: Compilar
+        run: npm run build
+        env:
+          PUBLIC_API_URL: https://proyecto-e-commerce-crochet.onrender.com/graphql

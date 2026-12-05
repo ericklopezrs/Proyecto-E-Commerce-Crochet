@@ -182,5 +182,9 @@
     "in_review": "Payment pending",
     "contingency": "Payment pending",
     "pending_contingency": "Payment pending"
-  }
+  },
+  "facturaPdf": "Invoice PDF",
+  "facturaXml": "Invoice XML",
+  "descargando": "Downloading...",
+  "errorFactura": "The invoice could not be downloaded"
 }

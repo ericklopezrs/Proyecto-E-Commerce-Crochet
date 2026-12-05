@@ -1,8 +1,9 @@
 # main.py
 import os
+import re
 from contextlib import asynccontextmanager
 
-from fastapi import BackgroundTasks, Depends, FastAPI, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.requests import HTTPConnection
 from fastapi.staticfiles import StaticFiles
@@ -27,6 +28,8 @@ from models import PedidoModel, ProductoModel
 from mercadoPago_client import estado_pedido, obtener_orden, validar_firma
 from email_service import enviar_confirmacion_pago
 from mcp_server import mcp_app
+from factura_xml import RFC_PUBLICO, Receptor, xml_de_pedido
+from factura_pdf import generar_pdf
 
 
 
@@ -169,8 +172,8 @@ async def webhook_mercadopago(request: Request, background_tasks: BackgroundTask
 
     return {"ok": True}
 
-@app.post("/admin/upload")
-async def subir_imagen_producto(request: Request, archivo: UploadFile = File(...)):
+async def _usuario_de_request(request: Request, session: AsyncSession) -> dict:
+    """Para las rutas REST: valida el Bearer token y regresa el usuario vigente."""
     auth_header = request.headers.get("Authorization", "")
     if not auth_header.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Falta el token")
@@ -179,9 +182,17 @@ async def subir_imagen_producto(request: Request, archivo: UploadFile = File(...
     if payload is None or payload.get("tipo") != "access":
         raise HTTPException(status_code=401, detail="Token inválido o expirado")
 
+    vigente = await _usuario_vigente(session, payload)
+    if vigente is None:
+        raise HTTPException(status_code=401, detail="Cuenta no disponible")
+    return vigente
+
+
+@app.post("/admin/upload")
+async def subir_imagen_producto(request: Request, archivo: UploadFile = File(...)):
     async with AsyncSessionLocal() as session:
-        vigente = await _usuario_vigente(session, payload)
-    if vigente is None or vigente["rol"] != "ADMIN":
+        vigente = await _usuario_de_request(request, session)
+    if vigente["rol"] != "ADMIN":
         raise HTTPException(status_code=403, detail="Solo administradores")
 
     contenido = await archivo.read(MAX_BYTES + 1)
@@ -197,6 +208,65 @@ async def subir_imagen_producto(request: Request, archivo: UploadFile = File(...
         raise HTTPException(status_code=502, detail="No se pudo guardar la imagen")
 
     return {"url": url}
+
+# ---------- Facturas ----------
+# GET /facturas/15.xml  → el XML (estructura CFDI 4.0)
+# GET /facturas/15.pdf  → el PDF, generado a partir de ese mismo XML
+# Opcional, para facturar a nombre del cliente:
+#   ?rfc=XXXX&nombre=...&cp=44100&regimen=612&uso=G03
+# Sin esos datos se factura a "PUBLICO EN GENERAL".
+RFC_VALIDO = re.compile(r"^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$")
+
+
+def _receptor_de_query(request: Request) -> Receptor:
+    q = request.query_params
+    rfc = (q.get("rfc") or "").strip().upper()
+    if not rfc or rfc == RFC_PUBLICO:
+        return Receptor()
+    if not RFC_VALIDO.match(rfc):
+        raise HTTPException(status_code=400, detail="RFC inválido")
+    nombre = (q.get("nombre") or "").strip().upper()
+    cp = (q.get("cp") or "").strip()
+    if not nombre or not re.fullmatch(r"\d{5}", cp):
+        raise HTTPException(status_code=400, detail="Para facturar con RFC faltan nombre o código postal")
+    return Receptor(
+        rfc=rfc,
+        nombre=nombre,
+        cp=cp,
+        regimen=q.get("regimen") or "616",
+        uso=q.get("uso") or "G03",
+    )
+
+
+@app.get("/facturas/{pedido_id}.{formato}")
+async def descargar_factura(pedido_id: int, formato: str, request: Request):
+    if formato not in ("xml", "pdf"):
+        raise HTTPException(status_code=404, detail="Formato no soportado")
+
+    async with AsyncSessionLocal() as session:
+        usuario = await _usuario_de_request(request, session)
+        pedido = await session.get(PedidoModel, pedido_id)
+
+        # 404 también si no es suyo: así no se puede adivinar qué pedidos existen
+        es_dueno = pedido is not None and pedido.usuario_id == int(usuario["usuario_id"])
+        if pedido is None or not (es_dueno or usuario["rol"] == "ADMIN"):
+            raise HTTPException(status_code=404, detail="Pedido no encontrado")
+        if pedido.status != "PAGADO":
+            raise HTTPException(status_code=409, detail="Solo los pedidos pagados tienen factura")
+
+        xml = xml_de_pedido(pedido, _receptor_de_query(request))
+
+    nombre = f"factura-PC-{pedido_id}.{formato}"
+    if formato == "xml":
+        contenido, tipo = xml, "application/xml"
+    else:
+        contenido, tipo = generar_pdf(xml), "application/pdf"
+    return Response(
+        content=contenido,
+        media_type=tipo,
+        headers={"Content-Disposition": f'attachment; filename="{nombre}"', "Cache-Control": "no-store"},
+    )
+
 
 # Si la carpeta no existe (por ejemplo, un repo sin imágenes), la crea
 # en vez de tronar al arrancara

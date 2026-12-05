@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { Search, Lock, Receipt, RefreshCw, Clock, CircleCheck, CircleX, Ban, Info, ChevronUp, ChevronDown } from 'lucide-react';
+import { Search, Lock, Receipt, RefreshCw, Clock, CircleCheck, CircleX, Ban, Info, ChevronUp, ChevronDown, FileText, FileCode } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore.js';
 import { obtenerPedidosAdmin } from '../../services/adminPedidos.js';
 import { suscribirseAPedidos } from '../../lib/suscripcion.js';
+import { descargarFactura } from '../../services/facturas.js';
 import { showToast } from '../../utils/toast.js';
 import AdminNav from '../AdminNav.jsx';
 
@@ -233,6 +234,27 @@ export default function AdminPedidosIsland() {
                               <span className="adm-detalle-etiqueta">Dirección de envío</span>
                               <span>{p.direccion_envio || 'Sin dirección registrada'}</span>
                             </div>
+                            {p.status === 'PAGADO' && (
+                              <div>
+                                <span className="adm-detalle-etiqueta">Factura</span>
+                                <span className="adm-factura-btns">
+                                  <button
+                                    type="button"
+                                    className="adm-btn-secundario"
+                                    onClick={() => descargarFactura(p.id, 'pdf').catch((e) => showToast(e.message, 'error'))}
+                                  >
+                                    <FileText size="1em" className="icono" /> PDF
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="adm-btn-secundario"
+                                    onClick={() => descargarFactura(p.id, 'xml').catch((e) => showToast(e.message, 'error'))}
+                                  >
+                                    <FileCode size="1em" className="icono" /> XML
+                                  </button>
+                                </span>
+                              </div>
+                            )}
                           </div>
 
                           <div className="adm-detalle-items">

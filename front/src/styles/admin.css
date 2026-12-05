@@ -384,3 +384,9 @@ textarea.adm-input {
   color: #64748b;
   white-space: nowrap;
 }
+/* Botones de factura en el detalle del pedido */
+.adm-factura-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
