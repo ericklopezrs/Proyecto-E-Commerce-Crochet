@@ -224,5 +224,7 @@
   "precioDesde": "From ${n}",
   "precioHasta": "Up to ${n}",
   "conStock": "In stock",
-  "quitarFiltro": "Remove filter"
+  "quitarFiltro": "Remove filter",
+  "quedaUna": "Only 1 left!",
+  "quedanN": "Only {n} left!"
 }

@@ -224,5 +224,7 @@
   "precioDesde": "Desde ${n}",
   "precioHasta": "Hasta ${n}",
   "conStock": "Con stock",
-  "quitarFiltro": "Quitar filtro"
+  "quitarFiltro": "Quitar filtro",
+  "quedaUna": "¡Queda 1!",
+  "quedanN": "¡Quedan {n}!"
 }

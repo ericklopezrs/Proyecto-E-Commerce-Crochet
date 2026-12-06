@@ -17,7 +17,7 @@ function MiniProducto({ producto, lang }) {
   return (
     <a className="slide-producto" href={ruta(lang, `/producto/${producto.id}`)}>
       <img
-        src={producto.imagen || 'https://via.placeholder.com/160'}
+        src={producto.imagen || '/sin-foto.svg'}
         alt=""
         width="160"
         height="160"

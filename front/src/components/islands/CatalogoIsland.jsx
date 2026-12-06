@@ -2,7 +2,6 @@ import { Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useCartStore } from '../../store/useCartStore.js';
 import { useUiStore } from '../../store/useUiStore.js';
-import ContextPanel from '../ContextPanel.jsx';
 import ProductCard from '../ProductCard.jsx';
 import { suscribirseAProductos } from '../../lib/suscripcion.js';
 import { fetchGraphQL } from '../../graphql/cliente.js';
@@ -67,7 +66,7 @@ function aplicarCambio(categorias, p) {
 
 export default function CatalogoIsland({ categorias: categoriasIniciales, lang = 'es' }) {
   const tr = traductor(lang);
-  const { cart, getTotal, addToCart } = useCartStore();
+  const { addToCart } = useCartStore();
   const { searchTerm, setSearchTerm, selectedCategoria, setSelectedCategoria } = useUiStore();
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [categorias, setCategorias] = useState(categoriasIniciales);
@@ -124,13 +123,6 @@ export default function CatalogoIsland({ categorias: categoriasIniciales, lang =
 
       <div className="main-container catalogo-container">
         <main className="content catalogo-content" id="catalogo">
-          <ContextPanel
-            cart={cart}
-            getTotal={getTotal}
-            onGoCart={() => (window.location.href = ruta(lang, '/carrito'))}
-            lang={lang}
-          />
-
           <FiltrosBar
             titulo={tituloCatalogo}
             cantidad={filteredProductos.length}

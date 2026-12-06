@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Sin foto">
+  <rect width="400" height="300" fill="#f5f3ff"/>
+  <g transform="translate(200 140)" fill="none" stroke="#c4b5fd" stroke-width="6" stroke-linecap="round">
+    <circle r="52" fill="#ede9fe"/>
+    <path d="M-48 -18 C -20 -6, 20 -6, 48 -18"/>
+    <path d="M-52 6 C -18 20, 18 20, 52 6"/>
+    <path d="M-38 34 C -12 44, 12 44, 38 34"/>
+    <path d="M-20 -48 C -36 -14, -36 14, -18 50"/>
+    <path d="M52 0 C 80 10, 96 40, 120 44"/>
+  </g>
+  <text x="200" y="240" text-anchor="middle" font-family="system-ui, sans-serif" font-size="18" font-weight="600" fill="#8b5cf6">Sin foto</text>
+</svg>
