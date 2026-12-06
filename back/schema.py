@@ -559,6 +559,22 @@ class Query:
         obj = await info.context["session"].get(ProductoModel, int(id))
         return Producto.from_orm(obj) if obj and obj.activo else None
 
+    @strawberry.field(name="masVendidos")
+    async def mas_vendidos(self, info: strawberry.Info, limite: int = 8) -> list[Producto]:
+        """Pública: productos activos ordenados por piezas vendidas en pedidos PAGADOS."""
+        limite = max(1, min(limite, 20))
+        vendidos = func.sum(DetallePedidoModel.cantidad).label("vendidos")
+        result = await info.context["session"].execute(
+            select(ProductoModel, vendidos)
+            .join(DetallePedidoModel, DetallePedidoModel.producto_id == ProductoModel.id)
+            .join(PedidoModel, PedidoModel.id == DetallePedidoModel.pedido_id)
+            .where(PedidoModel.status == "PAGADO", ProductoModel.activo.is_(True))
+            .group_by(ProductoModel.id)
+            .order_by(vendidos.desc(), ProductoModel.id)
+            .limit(limite)
+        )
+        return [Producto.from_orm(p) for p, _ in result.all()]
+
     @strawberry.field(name="resenasProducto")
     async def resenas_producto(
         self, info: strawberry.Info, producto_id: strawberry.ID

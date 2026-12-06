@@ -1177,3 +1177,34 @@
 .pedido-acciones { display: flex; justify-content: flex-end; padding-top: 4px; }
 
 /* Las reglas para celular y tablet están en responsive.css */
+
+/* ====== Micro-animaciones: los botones "se hunden" un poquito al presionarlos ====== */
+.primary-btn,
+.primary-btn-sm,
+.action-btn,
+.filter-reset-btn,
+.slide-cta,
+.filtros-toggle {
+  transition: transform 0.12s ease, background-color 0.2s ease, box-shadow 0.2s ease,
+    border-color 0.2s ease, color 0.2s ease;
+}
+
+.primary-btn:active:not(:disabled),
+.primary-btn-sm:active:not(:disabled),
+.action-btn:active:not(:disabled),
+.filter-reset-btn:active,
+.slide-cta:active,
+.filtros-toggle:active {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
