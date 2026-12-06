@@ -3,7 +3,18 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import DateTime, ForeignKey, Numeric, String, Text, func, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Numeric,
+    SmallInteger,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 import uuid as uuid_mod  # arriba del archivo, junto a los demás imports
 from sqlalchemy.dialects.postgresql import ENUM as PG_ENUM, UUID as PG_UUID
@@ -103,3 +114,22 @@ class RefreshTokenModel(Base):
         "creado_en", DateTime(timezone=True), server_default=func.now()
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ResenaModel(Base):
+    __tablename__ = "resenas"
+    # Una reseña por usuario por producto, y estrellas siempre entre 1 y 5.
+    # Aunque el back ya lo valida, la BD es la última línea de defensa.
+    __table_args__ = (
+        UniqueConstraint("usuario_id", "producto_id", name="uq_resena_usuario_producto"),
+        CheckConstraint("estrellas BETWEEN 1 AND 5", name="ck_resena_estrellas"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    producto_id: Mapped[int] = mapped_column(ForeignKey("productos.id", ondelete="CASCADE"))
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"))
+    estrellas: Mapped[int] = mapped_column(SmallInteger)
+    comentario: Mapped[Optional[str]] = mapped_column(Text)
+    fecha: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    usuario: Mapped["UsuarioModel"] = relationship(lazy="selectin")

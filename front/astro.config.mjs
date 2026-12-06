@@ -6,7 +6,7 @@ import { AstroPWAIntegration as AstroPWA } from '@vite-pwa/astro';
 import idiomasConfig from './src/i18n/idiomas.json' with { type: 'json' };
 
 // Colores de la marca: los mismos tokens que están en src/styles/App.css (:root)
-const COLOR_PRIMARIO = '#baa2f3'; // --color-primario (header y footer)
+const COLOR_PRIMARIO = '#7951a6'; // --color-header (barra del celular = header)
 const COLOR_FONDO = '#f1f5f9';    // --color-fondo (fondo de la tienda)
 
 export default defineConfig({

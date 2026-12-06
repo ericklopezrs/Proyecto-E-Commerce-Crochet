@@ -1,6 +1,7 @@
 /* ====== Tokens de diseño (también los usa el manifiesto de la PWA) ====== */
 :root {
-  --color-primario: #baa2f3; /* morado de la marca: header, footer, theme_color */
+  --color-primario: #baa2f3; /* morado claro de la marca: footer y detalles */
+  --color-header: #7951a6;   /* morado del header: el texto blanco sí se lee (contraste 5.9:1) */
   --color-acento: #8b5cf6;   /* botones y chips activos */
   --color-fondo: #f1f5f9;    /* fondo de la tienda: background_color */
 }
@@ -19,7 +20,7 @@
 /* ====== CAMBIO 1: Header Morado ====== */
 /* ====== HEADER (2 filas: main + categorías) ====== */
 .header {
-  background-color: var(--color-primario);
+  background-color: var(--color-header);
   display: flex;
   flex-direction: column;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
@@ -326,7 +327,7 @@
 }
 
 .primary-btn-sm {
-  background-color: #0f172a;
+  background-color: #7c3aed;
   color: #ffffff;
   border: none;
   padding: 8px 12px;
@@ -337,10 +338,12 @@
   flex: 1;
 }
 
-.primary-btn-sm:hover:not(:disabled) {
-  background-color: #334155;
+.primary-btn-sm:hover:not(:disabled),
+.primary-btn:hover:not(:disabled) {
+  background-color: #6d28d9;
 }
 
+.primary-btn:disabled,
 .primary-btn-sm:disabled {
   background-color: #94a3b8;
   cursor: not-allowed;
@@ -380,7 +383,7 @@
 }
 
 .primary-btn {
-  background-color: #0f172a;
+  background-color: #7c3aed;
   color: #ffffff;
   border: none;
   padding: 12px 24px;
@@ -619,8 +622,8 @@
   gap: 8px;
   padding: 10px 32px;
   overflow-x: auto;
-  background-color: #7951a6;
-  border-top: 1px solid #8b5cf6; 
+  background-color: #6a4bb5;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
 }
 
@@ -1177,3 +1180,75 @@
 .pedido-acciones { display: flex; justify-content: flex-end; padding-top: 4px; }
 
 /* Las reglas para celular y tablet están en responsive.css */
+
+/* ====== Micro-animaciones: los botones "se hunden" un poquito al presionarlos ====== */
+.primary-btn,
+.primary-btn-sm,
+.action-btn,
+.filter-reset-btn,
+.slide-cta,
+.filtros-toggle {
+  transition: transform 0.12s ease, background-color 0.2s ease, box-shadow 0.2s ease,
+    border-color 0.2s ease, color 0.2s ease;
+}
+
+.primary-btn:active:not(:disabled),
+.primary-btn-sm:active:not(:disabled),
+.action-btn:active:not(:disabled),
+.filter-reset-btn:active,
+.slide-cta:active,
+.filtros-toggle:active {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ====== Tarjeta de producto: aviso de stock sobre la foto y botón a todo el ancho ====== */
+.product-image-wrap {
+  position: relative;
+  overflow: hidden;
+}
+
+.product-image-wrap .product-image {
+  display: block;
+}
+
+.stock-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.stock-badge.pocas {
+  background-color: #c2410c; /* naranja oscuro: el texto blanco se lee bien (5.2:1) */
+}
+
+.stock-badge.agotado {
+  background-color: #475569;
+}
+
+.product-add-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
