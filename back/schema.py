@@ -19,6 +19,7 @@ import strawberry
 from email_validator import EmailNotValidError, validate_email
 from passlib.context import CryptContext
 from sqlalchemy import and_, case, func, select, update
+from sqlalchemy.exc import IntegrityError
 from strawberry.schema.config import StrawberryConfig
 
 from auth import requerir_admin, requerir_usuario
@@ -33,6 +34,7 @@ from models import (
     PedidoModel,
     ProductoModel,
     RefreshTokenModel,
+    ResenaModel,
     UsuarioModel,
 )
 
@@ -177,6 +179,72 @@ class Pedido:
     @strawberry.field
     def detalles(self) -> list["DetallePedido"]:
         return [DetallePedido.from_orm(d) for d in self._orm.detalles]
+
+
+@strawberry.type
+class Resena:
+    id: strawberry.ID
+    estrellas: int
+    fecha: str
+    usuario_id: strawberry.ID
+    # Solo el nombre del autor: el correo nunca sale en una consulta pública
+    autor: str
+    comentario: Optional[str] = None
+
+    @classmethod
+    def from_orm(cls, obj: ResenaModel) -> "Resena":
+        return cls(
+            id=str(obj.id),
+            estrellas=obj.estrellas,
+            fecha=obj.fecha.isoformat() if isinstance(obj.fecha, datetime) else str(obj.fecha),
+            usuario_id=str(obj.usuario_id),
+            autor=obj.usuario.nombre if obj.usuario else "Cliente",
+            comentario=obj.comentario,
+        )
+
+
+@strawberry.type
+class ResenasProducto:
+    total: int
+    promedio: Optional[float]
+    # distribucion[0] = reseñas de 5★, distribucion[4] = reseñas de 1★
+    distribucion: list[int]
+    resenas: list[Resena]
+
+
+@strawberry.enum
+class EstadoResena(enum.Enum):
+    PUEDE_RESENAR = "PUEDE_RESENAR"
+    YA_RESENO = "YA_RESENO"
+    NO_HA_COMPRADO = "NO_HA_COMPRADO"
+
+
+MAX_COMENTARIO = 1000
+
+
+async def _compro_producto(session, usuario_id: int, producto_id: int) -> bool:
+    """True si el usuario tiene al menos un pedido PAGADO con ese producto."""
+    result = await session.execute(
+        select(DetallePedidoModel.id)
+        .join(PedidoModel, PedidoModel.id == DetallePedidoModel.pedido_id)
+        .where(
+            PedidoModel.usuario_id == usuario_id,
+            PedidoModel.status == "PAGADO",
+            DetallePedidoModel.producto_id == producto_id,
+        )
+        .limit(1)
+    )
+    return result.first() is not None
+
+
+async def _ya_reseno(session, usuario_id: int, producto_id: int) -> bool:
+    result = await session.execute(
+        select(ResenaModel.id).where(
+            ResenaModel.usuario_id == usuario_id,
+            ResenaModel.producto_id == producto_id,
+        )
+    )
+    return result.first() is not None
 
 
 @strawberry.input
@@ -490,6 +558,41 @@ class Query:
     async def producto(self, info: strawberry.Info, id: strawberry.ID) -> Optional[Producto]:
         obj = await info.context["session"].get(ProductoModel, int(id))
         return Producto.from_orm(obj) if obj and obj.activo else None
+
+    @strawberry.field(name="resenasProducto")
+    async def resenas_producto(
+        self, info: strawberry.Info, producto_id: strawberry.ID
+    ) -> ResenasProducto:
+        """Pública: cualquiera puede leer las reseñas de un producto."""
+        result = await info.context["session"].execute(
+            select(ResenaModel)
+            .where(ResenaModel.producto_id == int(producto_id))
+            .order_by(ResenaModel.fecha.desc(), ResenaModel.id.desc())
+        )
+        resenas = result.scalars().all()
+        total = len(resenas)
+        promedio = round(sum(r.estrellas for r in resenas) / total, 1) if total else None
+        distribucion = [sum(1 for r in resenas if r.estrellas == n) for n in (5, 4, 3, 2, 1)]
+        return ResenasProducto(
+            total=total,
+            promedio=promedio,
+            distribucion=distribucion,
+            resenas=[Resena.from_orm(r) for r in resenas],
+        )
+
+    @strawberry.field(name="estadoResena")
+    async def estado_resena(
+        self, info: strawberry.Info, producto_id: strawberry.ID
+    ) -> EstadoResena:
+        """Le dice al front si debe mostrar el formulario de reseña."""
+        usuario_token = requerir_usuario(info)
+        session = info.context["session"]
+        uid, pid = int(usuario_token["usuario_id"]), int(producto_id)
+        if await _ya_reseno(session, uid, pid):
+            return EstadoResena.YA_RESENO
+        if not await _compro_producto(session, uid, pid):
+            return EstadoResena.NO_HA_COMPRADO
+        return EstadoResena.PUEDE_RESENAR
 
     @strawberry.field(name="productosAdmin")
     async def productos_admin(self, info: strawberry.Info) -> list[Producto]:
@@ -1132,6 +1235,61 @@ class Mutation:
         await session.refresh(pedido)
         return Pedido.from_orm(pedido)
 
+
+    @strawberry.mutation(name="crearResena")
+    async def crear_resena(
+        self, info: strawberry.Info, *,
+        producto_id: strawberry.ID,
+        estrellas: int,
+        comentario: Optional[str] = None,
+    ) -> Resena:
+        session = info.context["session"]
+        usuario_token = requerir_usuario(info)
+        uid, pid = int(usuario_token["usuario_id"]), int(producto_id)
+
+        if not 1 <= estrellas <= 5:
+            raise Exception("La calificación debe ser de 1 a 5 estrellas")
+        comentario = (comentario or "").strip() or None
+        if comentario and len(comentario) > MAX_COMENTARIO:
+            raise Exception(f"El comentario no puede pasar de {MAX_COMENTARIO} caracteres")
+
+        producto = await session.get(ProductoModel, pid)
+        if producto is None:
+            raise Exception("Producto no encontrado")
+        if not await _compro_producto(session, uid, pid):
+            raise Exception("Solo puedes reseñar productos que hayas comprado")
+        if await _ya_reseno(session, uid, pid):
+            raise Exception("Ya reseñaste este producto")
+
+        resena = ResenaModel(
+            producto_id=pid, usuario_id=uid, estrellas=estrellas, comentario=comentario
+        )
+        session.add(resena)
+        try:
+            await session.commit()
+        except IntegrityError:
+            # Doble clic: dos peticiones pasaron la revisión al mismo tiempo,
+            # pero la restricción UNIQUE de la tabla frena la segunda.
+            await session.rollback()
+            raise Exception("Ya reseñaste este producto")
+
+        await session.refresh(resena)  # trae también al autor (lazy="selectin")
+        return Resena.from_orm(resena)
+
+    @strawberry.mutation(name="eliminarResena")
+    async def eliminar_resena(self, info: strawberry.Info, id: strawberry.ID) -> bool:
+        """El autor puede borrar su reseña; el admin puede borrar cualquiera."""
+        session = info.context["session"]
+        usuario_token = requerir_usuario(info)
+        resena = await session.get(ResenaModel, int(id))
+        if resena is None:
+            raise Exception("Reseña no encontrada")
+        es_autor = resena.usuario_id == int(usuario_token["usuario_id"])
+        if not es_autor and usuario_token["rol"] != "ADMIN":
+            raise Exception("No autorizado")
+        await session.delete(resena)
+        await session.commit()
+        return True
 
 schema = strawberry.Schema(
     query=Query,

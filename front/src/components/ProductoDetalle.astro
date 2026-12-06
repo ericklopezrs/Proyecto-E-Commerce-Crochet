@@ -2,6 +2,7 @@
 // Vista de detalle de un producto (en cualquier idioma)
 import Layout from '../layouts/Layout.astro';
 import ProductActionsIsland from './islands/ProductActionsIsland.jsx';
+import ResenasIsland from './islands/ResenasIsland.jsx';
 import PrecioUSD from './PrecioUSD.jsx';
 import { ArrowLeft } from 'lucide-react';
 import { t, ruta, localizar, IDIOMA_DEFAULT } from '../i18n/ui.js';
@@ -79,6 +80,9 @@ const jsonLd = {
           <ProductActionsIsland client:visible producto={producto} lang={lang} />
         </div>
       </div>
+
+      <!-- client:only: depende de la sesión guardada en el navegador -->
+      <ResenasIsland client:only="react" productoId={producto.id} lang={lang} />
     </main>
   </div>
 </Layout>
